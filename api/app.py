@@ -138,6 +138,7 @@ def waking_day(now=None):
 
 def slugify(title, date):
     base = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")[:60]
+    base = base.rstrip("-")
     return f"{date}-{base}" if base else f"{date}-post"
 
 
@@ -635,13 +636,23 @@ class Handler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path.rstrip("/")
         m = re.fullmatch(re.escape(BASE) + r"/skip/(\d{4}-\d{2}-\d{2})",
                          path)
-        if not m:
+        p = re.fullmatch(re.escape(BASE) + r"/posts/([a-z0-9-]+)", path)
+        if not m and not p:
             return self._json(404, {"error": "no such route"},
                               cache=False)
         if not self._require_auth():
             return
         conn = connect()
         try:
+            if p:
+                cur = conn.execute("DELETE FROM posts WHERE slug=?",
+                                   (p.group(1),))
+                conn.commit()
+                if not cur.rowcount:
+                    return self._json(404, {"error": "no such post"},
+                                      cache=False)
+                return self._json(200, {"deleted": p.group(1)},
+                                  cache=False)
             conn.execute("DELETE FROM daily_skips WHERE date=?",
                          (m.group(1),))
             conn.commit()
