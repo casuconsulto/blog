@@ -321,6 +321,13 @@ class AutosummaryTests(unittest.TestCase):
         co = dict(self.TOPIC, author="oz+tacitus")
         self.assertIn("oz writes", render.render_oz([co]))
         self.assertIn("oz+tacitus · topic", render.render_oz([co]))
+        # a tacitus-authored topic belongs on /tacitus/, not /oz/
+        tac_topic = dict(self.TOPIC, author="tacitus",
+                         title="tacitus writes")
+        self.assertNotIn("tacitus writes",
+                         render.render_oz([tac_topic]))
+        self.assertIn("tacitus writes",
+                      render.render_autosummaries([tac_topic]))
 
     def test_static_author_pages(self):
         oz_page = render.render_oz([self.TOPIC, self.DAILY],
