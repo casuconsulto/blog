@@ -70,9 +70,20 @@ def export(api="https://api.casuconsulto.click/blog",
     # static keeps the one autosummaries/ directory.
     write(os.path.join("autosummaries", "index.html"),
           render.render_autosummaries(posts, static=True))
+    write(os.path.join("oz", "index.html"),
+          render.render_oz(posts, static=True))
     for post in posts:
+        # approved-at-export comments ride along; intake stays
+        # live-only (renderer links to the live post instead).
+        try:
+            comments = json.loads(fetch(
+                api, f"/posts/{post['slug']}/comments.json")
+            )["comments"]
+        except Exception:
+            comments = []
         write(os.path.join("posts", post["slug"], "index.html"),
-              render.render_post(post, static=True))
+              render.render_post(post, static=True,
+                                 comments=comments))
     write("feed.xml", fetch(api, "/feed.xml").decode())
     write("atom.xml", fetch(api, "/atom.xml").decode())
     write("feed-all.xml", fetch(api, "/feed-all.xml").decode())

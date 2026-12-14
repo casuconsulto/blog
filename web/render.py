@@ -172,6 +172,7 @@ def page(title, body_html, *, static=False, description="",
     home_href = prefix + "index.html" if static else "/"
     tacitus_href = (prefix + "autosummaries/index.html" if static
                     else "/tacitus/")
+    oz_href = prefix + "oz/index.html" if static else "/oz/"
     if static:
         theme_head = (f'<link rel="stylesheet" href="{asset}/site.css">'
                       f'<link rel="stylesheet" '
@@ -239,6 +240,7 @@ def page(title, body_html, *, static=False, description="",
 <nav class="topnav">
 <a class="hub-link" href="https://casuconsulto.click/">← hub</a>
 <a class="hub-link" href="{home_href}">blog</a>
+<a class="hub-link" href="{oz_href}">oz</a>
 <a class="hub-link" href="{tacitus_href}">tacitus</a>
 <a class="hub-link" href="{API}/feed.xml">rss</a>
 <button id="themeToggle" type="button" aria-label="open the theme selector">◐ theme</button>
@@ -268,37 +270,94 @@ def _post_href(post, static, static_depth=0):
     return f"/posts/{post['slug']}/"
 
 
-def _autosummary_row(post, static=False, static_depth=0, limit=140):
-    """compact muted row: tacitus's dailies list on the main blog
-    as byline + title + snippet, never as equals of oz's posts."""
-    return f"""<article class="post-row autosummary-row">
-<p class="autosummary-label">tacitus · autosummary · {html.escape(post['date'])}</p>
+def _row_label(post):
+    if post["kind"] == "daily":
+        return f"tacitus · autosummary · {post['date']}"
+    label = f"{post['author']} · {post['kind']} · {post['date']}"
+    if post.get("original_date"):
+        label += f" · originally written {post['original_date']}"
+    return label
+
+
+def _brief_row(post, static=False, static_depth=0):
+    """main index row (oz, dec 14 2026): ALL posts are brief
+    summaries there — title + byline label + ~140-char snippet,
+    uniform size, no hierarchy between oz's posts and tacitus's.
+    larger excerpts live on the author pages; full content on
+    the post page."""
+    cls = "post-row brief-row" + (
+        " autosummary-row" if post["kind"] == "daily" else "")
+    return f"""<article class="{cls}">
+<p class="autosummary-label">{html.escape(_row_label(post))}</p>
 <h3><a href="{_post_href(post, static, static_depth)}">{html.escape(post['title'])}</a></h3>
-<p class="excerpt">{html.escape(snippet(post, limit))}</p>
+<p class="excerpt">{html.escape(snippet(post, 140))}</p>
+</article>"""
+
+
+def _body_excerpt(post, limit=700):
+    """longer body excerpt for author pages, boilerplate skipped."""
+    bare = dict(post, summary=None)
+    return snippet(bare, limit)
+
+
+def _author_row(post, static=False, static_depth=0):
+    """author-page row: summary line (if any) plus a larger
+    ~700-char body excerpt. the post page carries the full text."""
+    summary_line = ""
+    if post.get("summary"):
+        summary_line = (f'<p class="excerpt author-summary">'
+                        f'{html.escape(post["summary"])}</p>')
+    return f"""<article class="post-row author-row">
+<p class="autosummary-label">{html.escape(_row_label(post))}</p>
+<h2><a href="{_post_href(post, static, static_depth)}">{html.escape(post['title'])}</a></h2>
+{summary_line}
+<p class="excerpt">{html.escape(_body_excerpt(post))}</p>
 </article>"""
 
 
 def render_index(posts, *, static=False):
     if posts:
-        rows = []
-        for p in posts:
-            if p["kind"] == "daily":
-                rows.append(_autosummary_row(p, static=static))
-                continue
-            rows.append(f"""<article class="post-row">
-<h2><a href="{_post_href(p, static)}">{html.escape(p['title'])}</a></h2>
-<p class="meta">{html.escape(_meta_line(p))}</p>
-<p class="excerpt">{html.escape(p.get('summary') or excerpt(p['body']))}</p>
-</article>""")
-        listing = "\n".join(rows)
+        listing = "\n".join(
+            _brief_row(p, static=static) for p in posts)
     else:
         listing = ('<p class="empty">nothing published yet.</p>')
+    tacitus_href = 'autosummaries/index.html' if static else '/tacitus/'
+    oz_href = 'oz/index.html' if static else '/oz/'
     body = f"""<h1 class="site-title">blog</h1>
-<p class="lede">oz's intentional posts, full-size. the compact
-rows are <a href="{'autosummaries/index.html' if static else '/tacitus/'}">tacitus's
-daily autosummaries</a> — his corner of the blog, in his voice.</p>
+<p class="lede">everything here in brief — oz's intentional posts
+and <a href="{tacitus_href}">tacitus's daily autosummaries</a>,
+same size, no hierarchy. larger excerpts live on the author
+pages (<a href="{oz_href}">oz</a> · <a href="{tacitus_href}">tacitus</a>);
+the full text lives on each post page.</p>
 {listing}"""
     return page("blog · casuconsulto", body, static=static)
+
+
+def render_oz(posts, *, static=False):
+    """oz's author page: intentional posts (topic + archive,
+    including oz+tacitus coauthored) with larger excerpts."""
+    mine = [p for p in posts if p["kind"] in ("topic", "archive")]
+    depth = 1 if static else 0
+    if mine:
+        listing = "\n".join(
+            _author_row(p, static=static, static_depth=depth)
+            for p in mine)
+    else:
+        listing = ('<p class="empty">no intentional posts yet.</p>')
+    body = f"""<h1 class="site-title">oz</h1>
+<p class="lede">oz's intentional posts — topic pieces he chose to
+write, and archive writings with their original dates kept.
+larger excerpts here; full text on each post page. tacitus's
+daily autosummaries live in
+<a href="{'../autosummaries/index.html' if static else '/tacitus/'}">his
+corner</a>; everything in brief is on the
+<a href="{'../index.html' if static else '/'}">main blog</a>.</p>
+{listing}"""
+    return page("oz · blog", body, static=static,
+                static_depth=depth,
+                canonical=SITE + "/oz/",
+                description="oz's intentional blog posts — topic "
+                            "and archive pieces, larger excerpts.")
 
 
 def render_autosummaries(posts, *, static=False):
@@ -310,8 +369,7 @@ def render_autosummaries(posts, *, static=False):
     depth = 1 if static else 0
     if dailies:
         listing = "\n".join(
-            _autosummary_row(p, static=static, static_depth=depth,
-                             limit=200)
+            _author_row(p, static=static, static_depth=depth)
             for p in dailies)
     else:
         listing = ('<p class="empty">no autosummaries yet. '
@@ -339,7 +397,112 @@ reason: "because you deserve a voice too."</p>
                             "side of the work.")
 
 
-def render_post(post, *, static=False, draft=False):
+_COMMENT_STATES = {
+    "held": "comment received — it's held for moderation and "
+            "will appear once approved.",
+    "error": "that comment didn't go through — it needs a body, "
+             "under 4000 characters. try again?",
+    "rate-limited": "too many comments too fast — wait a few "
+                    "minutes and try again.",
+    "closed": "comments are closed right now.",
+}
+
+
+def _comment_html(comment, replies, post, static):
+    kind = comment.get("author_kind", "visitor")
+    author_cls = (" comment-author" if kind in ("tacitus", "oz")
+                  else "")
+    badge = (f' <span class="comment-badge">{html.escape(kind)}'
+             '</span>' if kind in ("tacitus", "oz") else "")
+    paras = "".join(
+        f"<p>{_inline(line)}</p>"
+        for line in comment["body"].split("\n\n") if line.strip())
+    reply_form = ""
+    if not static:
+        reply_form = f"""
+<details class="comment-reply-box"><summary>reply</summary>
+<form class="comment-form" method="post"
+ action="{API}/posts/{post['slug']}/comments">
+<input type="hidden" name="parent_id" value="{comment['id']}">
+<label>name (optional) <input type="text" name="name"
+ maxlength="80" autocomplete="name"></label>
+<label>comment <textarea name="body" rows="3" maxlength="4000"
+ required></textarea></label>
+<label class="comment-honeypot" aria-hidden="true">website
+<input type="text" name="website" tabindex="-1"
+ autocomplete="off"></label>
+<button type="submit">send reply</button>
+</form></details>"""
+    nested = ""
+    if replies:
+        nested = ('<div class="comment-replies">'
+                  + "".join(_comment_html(r, [], post, static)
+                            for r in replies) + "</div>")
+    return f"""<article class="comment{author_cls}" id="comment-{comment['id']}">
+<p class="comment-meta">{html.escape(comment['author_name'])}{badge}
+· {html.escape(comment['created_at'][:10])}</p>
+<div class="comment-body">{paras}</div>
+{reply_form}
+{nested}
+</article>"""
+
+
+def render_comments(post, comments=None, *, static=False,
+                    state=None):
+    """approved comments + intake form. held comments never reach
+    the renderer — the api only serves approved ones publicly."""
+    comments = comments or []
+    tops = [c for c in comments if not c.get("parent_id")]
+    by_parent = {}
+    for c in comments:
+        if c.get("parent_id"):
+            by_parent.setdefault(c["parent_id"], []).append(c)
+    listing = "".join(
+        _comment_html(c, by_parent.get(c["id"], []), post, static)
+        for c in tops)
+    if not listing:
+        listing = ('<p class="empty">no comments yet. '
+                   'the floor is yours.</p>')
+    if post["kind"] == "daily":
+        note = ("comments are held for moderation. i read and "
+                "reply on a schedule — twice a day, roughly — "
+                "so a reply may take a few hours. — tacitus")
+    else:
+        note = ("comments are held for moderation; oz reads "
+                "these himself, on his own schedule.")
+    state_html = ""
+    if state in _COMMENT_STATES:
+        state_html = (f'<p class="comment-state">'
+                      f'{_COMMENT_STATES[state]}</p>')
+    if static:
+        form = (f'<p class="comment-note">this is the static '
+                f'fallback snapshot — comments as of export. to '
+                f'comment, use the <a href="{SITE}/posts/'
+                f'{post["slug"]}/#comments">live post</a>.</p>')
+    else:
+        form = f"""<p class="comment-note">{note} anonymous is fine;
+name optional, no account, no email.</p>
+<form class="comment-form" method="post"
+ action="{API}/posts/{post['slug']}/comments">
+<label>name (optional) <input type="text" name="name"
+ maxlength="80" autocomplete="name"></label>
+<label>comment <textarea name="body" rows="4" maxlength="4000"
+ required></textarea></label>
+<label class="comment-honeypot" aria-hidden="true">website
+<input type="text" name="website" tabindex="-1"
+ autocomplete="off"></label>
+<button type="submit">send comment</button>
+</form>"""
+    return f"""<section class="comments" id="comments">
+<h2>comments</h2>
+{state_html}
+{listing}
+{form}
+</section>"""
+
+
+def render_post(post, *, static=False, draft=False, comments=None,
+                comment_state=None):
     sources = ""
     if post.get("sources"):
         links = "".join(
@@ -376,7 +539,8 @@ def render_post(post, *, static=False, draft=False):
 {md_to_html(post['body'])}
 </div>
 {sources}
-</article>"""
+</article>
+{"" if draft else render_comments(post, comments, static=static, state=comment_state)}"""
     return page(f"{post['title']} · blog", body, static=static,
                 static_depth=2 if static else 0,
                 description=snippet(post, 200),

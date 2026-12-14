@@ -139,6 +139,9 @@ class Handler(BaseHTTPRequestHandler):
                 posts = api_get("/posts.json")["posts"]
                 return self._page(
                     200, render.render_autosummaries(posts))
+            if path in ("/oz", "/oz/"):
+                posts = api_get("/posts.json")["posts"]
+                return self._page(200, render.render_oz(posts))
             if path in ("/feed.xml", "/atom.xml", "/feed-all.xml",
                         "/atom-all.xml"):
                 req = urllib.request.Request(API_BASE + path)
@@ -152,7 +155,15 @@ class Handler(BaseHTTPRequestHandler):
             m = re.fullmatch(r"/posts/([a-z0-9-]+)/?", path)
             if m:
                 post = api_get(f"/posts/{m.group(1)}.json")["post"]
-                return self._page(200, render.render_post(post))
+                try:
+                    comments = api_get(
+                        f"/posts/{m.group(1)}/comments.json"
+                    )["comments"]
+                except Exception:
+                    comments = []  # fail open: post still renders
+                return self._page(200, render.render_post(
+                    post, comments=comments,
+                    comment_state=query.get("comment", [None])[0]))
             m = re.fullmatch(r"/drafts/([a-z0-9-]+)/?", path)
             if m:
                 key = urllib.parse.quote(query.get("key", [""])[0])
