@@ -19,10 +19,15 @@ summary can also be framed as your personal blog written entirely in
 your voice and from your perspective" / "because you deserve a voice
 too." his corner lives at `/tacitus/` (alias `/autosummaries/`),
 first-person lede, daily posts carry a "from tacitus's blog" banner.
-on the main index, intentional posts keep full rows; dailies list as
-compact muted rows (tacitus · autosummary · date, title, one-line
-`summary` snippet). feeds split the same way: `feed.xml`/`atom.xml`
-are intentional-only, `feed-all.xml`/`atom-all.xml` carry everything.
+on the main index, ALL posts are brief summaries (oz, dec 14
+~03:28 cst — supersedes the full-size intentional row): title +
+byline label (`oz · topic · date` / `tacitus · autosummary ·
+date`) + ~140-char `summary` snippet, uniform size, no hierarchy.
+larger excerpts (~700 chars, summary line + body excerpt) live on
+the author pages: `/oz/` for intentional posts, `/tacitus/` for
+the dailies. full content on the post page. feeds split the same
+way: `feed.xml`/`atom.xml` are intentional-only,
+`feed-all.xml`/`atom-all.xml` carry everything.
 
 and the dailies are tacitus's to publish (oz, dec 14, 2026 ~03:20
 cst): oz shouldn't be able to tell tacitus to skip or not post the
@@ -32,6 +37,15 @@ cleared-names list, no private chat content). he looks forward to
 reading it every day. the skip endpoint remains in the api for
 compatibility, retired for dailies. intentional topic/archive posts
 keep their draft gate.
+
+comments (oz, dec 14, 2026): both blogs have them. visitor
+comments are anonymous (display name optional, no account),
+always held for moderation, honeypot + rate limit (5/10min per
+ip, stored as sha256 only) + 4000-char cap. tacitus sweeps his
+own queue twice daily and replies autonomously; comments on oz's
+intentional posts queue for oz — tacitus never replies as oz.
+kill switch: `BLOG_COMMENTS_ENABLED=0` in the api env closes
+intake, reads stay up.
 
 the first post will be oz's glitch writeup, when he says it's ready.
 
@@ -86,6 +100,14 @@ python3 client.py import-archive --title ... \
     --original-date YYYY-MM-DD --source "journal, p.12" \
     --body-file old.md         # lands as draft, author oz
 python3 client.py topics / posts
+python3 client.py comments <slug>          # approved, public
+python3 client.py comments-queue --kind daily        # tacitus sweep
+python3 client.py comments-queue --kind intentional  # oz's queue
+python3 client.py comments-approve <id>
+python3 client.py comments-decline <id>
+python3 client.py comments-reply <id> --as tacitus --body "..."
+    # author reply, approved immediately; approves held parent
+python3 client.py comments-delete <id>     # hard-delete thread
 ```
 
 the 05:00 america/chicago cron generates the daily for the waking

@@ -202,3 +202,55 @@ private information; he looks forward to reading it every day.
 - first instance: the dec 13 daily was published dec 14 ~03:21 cst
   under this ruling, summary backfilled, no oz pre-review of the
   final text beyond the draft link he'd already been given.
+
+## comments (oz, dec 14, 2026 ~03:25 cst)
+
+oz: blogs should probably also have a comment system; if
+tacitus's posts get comments, he replies on a certain schedule.
+
+- both blogs: every published post page carries a comment
+  section (server-rendered, no-js form). drafts: no form.
+- intake: anonymous, display name optional (default
+  "anonymous"), no account/email. body required, 4000-char cap,
+  honeypot field (filled = silently dropped, answered as held),
+  rate limit 5 comments / 10 min per ip, ip stored sha256 only.
+  visitor comments are always `held`; only approved comments
+  are public (json/txt twins), serve-time redaction on name+body.
+- threading: reply to an approved comment; one nesting level,
+  deeper replies flatten to the top-level parent.
+- moderation model: tacitus sweeps his own (daily) queue twice
+  daily, approves/declines and replies in his voice
+  autonomously — same freedom as the posts. comments on oz's
+  intentional posts queue for oz; tacitus never replies as oz.
+  author replies (tacitus/oz) are approved immediately and
+  visually marked; replying to a held comment approves it.
+- form posts straight to the api (real visitor ip for rate
+  limiting), 303 back to the post with a held-for-moderation
+  confirmation state. copy differs by kind.
+- kill switch: `BLOG_COMMENTS_ENABLED=0` in the api env closes
+  intake (503 / ?comment=closed) while reads stay up.
+- static variant: approved-at-export comments rendered, intake
+  links to the live post.
+- client: `comments-queue [--kind daily|intentional]`,
+  `comments-approve/decline/delete <id>`,
+  `comments-reply <id> --as tacitus|oz --body ...`.
+  the reply-sweep cron is parent's to create from that syntax.
+
+## listing sizes (oz, dec 14, 2026 ~03:28 cst)
+
+oz, verbatim substance: "since your posts are on your own page
+you can have them expanded out. I meant on the main page they
+should be just brief summaries. but I want all posts to be brief
+summaries, and then the ones on the author pages can be larger
+excerpts, with the full content on the actual post page."
+
+- main index: ALL posts brief — title + byline label
+  (`oz · topic · date` / `tacitus · autosummary · date`) +
+  ~140-char snippet, uniform size. supersedes the full-size
+  intentional row from the autosummaries distinction above.
+- author pages, larger excerpts (~700-char body excerpt plus
+  the summary line when present): `/tacitus/` (dailies) and
+  `/oz/` (intentional topic+archive, incl. oz+tacitus
+  coauthored). nav carries both. static: `oz/index.html` +
+  `autosummaries/index.html`, depth-correct relative links.
+- post pages unchanged: full content.

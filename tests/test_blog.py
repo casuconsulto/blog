@@ -275,9 +275,13 @@ class AutosummaryTests(unittest.TestCase):
         # boilerplate preamble skipped in the snippet
         self.assertIn("the real day", index)
         self.assertNotIn("which means i wrote it", index)
-        # intentional post keeps the full row
-        self.assertIn("<h2>", index)
+        # oz dec 14 ~03:28: main index is brief for ALL posts,
+        # uniform size, byline label carries the distinction
+        self.assertEqual(index.count("brief-row"), 2)
+        self.assertIn("oz · topic · 2026-12-13", index)
+        self.assertNotIn("<h2>", index)
         self.assertIn('href="/tacitus/"', index)
+        self.assertIn('href="/oz/"', index)
 
     def test_snippet_prefers_summary(self):
         post = dict(self.DAILY, summary="daemons, dong doctor, "
@@ -295,6 +299,39 @@ class AutosummaryTests(unittest.TestCase):
         self.assertIn("because you deserve a voice too", page_html)
         self.assertIn("a day", page_html)
         self.assertNotIn("oz writes", page_html)
+
+    def test_author_pages_larger_excerpts_and_filtering(self):
+        long_topic = dict(self.TOPIC, body="word " * 400,
+                          summary="the short version.")
+        long_daily = dict(self.DAILY, body="day " * 400,
+                          summary="the day, briefly.")
+        oz_page = render.render_oz([long_topic, long_daily])
+        self.assertIn("oz · blog", oz_page)
+        self.assertIn("oz writes", oz_page)
+        self.assertNotIn(">a day</a>", oz_page)
+        self.assertIn("the short version.", oz_page)
+        # larger excerpt: well past the 140-char main snippet
+        self.assertGreater(oz_page.count("word"), 100)
+        corner = render.render_autosummaries(
+            [long_topic, long_daily])
+        self.assertIn("the day, briefly.", corner)
+        self.assertGreater(corner.count("day "), 100)
+        self.assertNotIn("oz writes", corner)
+        # coauthored intentional posts belong on /oz/
+        co = dict(self.TOPIC, author="oz+tacitus")
+        self.assertIn("oz writes", render.render_oz([co]))
+        self.assertIn("oz+tacitus · topic", render.render_oz([co]))
+
+    def test_static_author_pages(self):
+        oz_page = render.render_oz([self.TOPIC, self.DAILY],
+                                   static=True)
+        self.assertIn('href="../assets/site.css"', oz_page)
+        self.assertIn('href="../posts/uncontrolled-space/index.html"',
+                      oz_page)
+        self.assertIn('href="../autosummaries/index.html"', oz_page)
+        self.assertNotIn(">a day</a>", oz_page)
+        index = render.render_index([self.TOPIC], static=True)
+        self.assertIn('href="oz/index.html"', index)
 
     def test_banner_daily_only(self):
         self.assertIn("from <a href=\"/tacitus/\">tacitus's blog</a>",
@@ -318,6 +355,270 @@ class AutosummaryTests(unittest.TestCase):
         self.assertIn('href="autosummaries/index.html"', index)
         self.assertIn('href="posts/2026-12-13-a-day/index.html"',
                       index)
+
+
+class CommentTests(unittest.TestCase):
+    """oz dec 14, 2026: comments on both blogs, held for
+    moderation; tacitus sweeps his own queue, oz's is oz's."""
+
+    def setUp(self):
+        fd, self.db = tempfile.mkstemp(suffix=".db")
+        os.close(fd)
+        self.conn = api.connect(self.db)
+        for title, kind, author in (
+                ("a day", "daily", "tacitus"),
+                ("oz writes", "topic", "oz")):
+            api.insert_post(self.conn, api.normalize_post(
+                {"title": title, "body": "words", "kind": kind,
+                 "author": author, "date": "2026-12-13",
+                 "status": "published"}))
+        self.daily = "2026-12-13-a-day"
+        self.topic = "2026-12-13-oz-writes"
+
+    def tearDown(self):
+        self.conn.close()
+        os.unlink(self.db)
+        os.environ.pop("BLOG_COMMENTS_ENABLED", None)
+
+    def comment(self, slug=None, ip="1.2.3.4", **kw):
+        payload = {"body": "nice post"}
+        payload.update(kw)
+        return api.create_comment(self.conn, slug or self.daily,
+                                  payload, ip=ip)
+
+    def test_intake_held_by_default_and_not_public(self):
+        row = self.comment()
+        self.assertEqual(row["status"], "held")
+        self.assertEqual(row["author_kind"], "visitor")
+        self.assertEqual(row["author_name"], "anonymous")
+        self.assertEqual(api.approved_comments(self.conn,
+                                               self.daily), [])
+        api.moderate_comment(self.conn, row["id"], "approved")
+        public = api.approved_comments(self.conn, self.daily)
+        self.assertEqual(len(public), 1)
+        self.assertNotIn("ip_hash", public[0])
+        self.assertNotIn("status", public[0])
+
+    def test_declined_never_public(self):
+        row = self.comment()
+        api.moderate_comment(self.conn, row["id"], "declined")
+        self.assertEqual(api.approved_comments(self.conn,
+                                               self.daily), [])
+
+    def test_honeypot_silently_dropped(self):
+        self.assertIsNone(self.comment(website="http://spam"))
+        self.assertEqual(api.comment_queue(self.conn), [])
+
+    def test_length_cap_and_body_required(self):
+        with self.assertRaises(api.CommentError):
+            self.comment(body="x" * 4001)
+        with self.assertRaises(api.CommentError):
+            self.comment(body="   ")
+        self.assertIsNotNone(self.comment(body="x" * 4000))
+
+    def test_rate_limit_per_ip(self):
+        for i in range(5):
+            self.comment(body=f"c{i}")
+        with self.assertRaises(api.CommentRateLimited):
+            self.comment(body="one too many")
+        # a different ip is unaffected
+        self.assertIsNotNone(self.comment(ip="5.6.7.8"))
+
+    def test_ip_stored_hashed_only(self):
+        row = self.comment()
+        self.assertNotEqual(row["ip_hash"], "1.2.3.4")
+        self.assertEqual(len(row["ip_hash"]), 64)
+
+    def test_comment_on_draft_or_missing_post_404(self):
+        api.insert_post(self.conn, api.normalize_post(
+            {"title": "drafty", "body": "x", "date": "2026-12-13"}))
+        with self.assertRaises(api.CommentNotFound):
+            self.comment(slug="2026-12-13-drafty")
+        with self.assertRaises(api.CommentNotFound):
+            self.comment(slug="nope")
+
+    def test_visitor_cannot_set_kind_or_status(self):
+        row = self.comment(author_kind="tacitus", status="approved",
+                           name="DJ fan")
+        self.assertEqual(row["author_kind"], "visitor")
+        self.assertEqual(row["status"], "held")
+
+    def test_redaction_on_public_comments(self):
+        row = self.comment(body="DJ said hi, Nik too",
+                           name="DJ")
+        api.moderate_comment(self.conn, row["id"], "approved")
+        public = api.approved_comments(self.conn, self.daily)[0]
+        self.assertIn("my roommate", public["body"])
+        self.assertIn("Nik", public["body"])
+        self.assertEqual(public["author_name"], "my roommate")
+
+    def test_threading_flattens_to_one_level(self):
+        top = self.comment()
+        api.moderate_comment(self.conn, top["id"], "approved")
+        reply = self.comment(parent_id=top["id"], ip="9.9.9.9")
+        api.moderate_comment(self.conn, reply["id"], "approved")
+        deep = self.comment(parent_id=reply["id"], ip="8.8.8.8")
+        self.assertEqual(deep["parent_id"], top["id"])
+        with self.assertRaises(api.CommentError):
+            self.comment(slug=self.topic, parent_id=top["id"],
+                         ip="7.7.7.7")
+
+    def test_reply_to_held_parent_rejected_for_visitors(self):
+        held = self.comment()
+        with self.assertRaises(api.CommentError):
+            self.comment(parent_id=held["id"], ip="9.9.9.9")
+
+    def test_queue_filters_by_kind(self):
+        self.comment()
+        self.comment(slug=self.topic, ip="5.6.7.8")
+        daily_q = api.comment_queue(self.conn, kind="daily")
+        intent_q = api.comment_queue(self.conn, kind="intentional")
+        self.assertEqual([c["post_slug"] for c in daily_q],
+                         [self.daily])
+        self.assertEqual([c["post_slug"] for c in intent_q],
+                         [self.topic])
+        self.assertEqual(daily_q[0]["post_kind"], "daily")
+
+    def test_author_reply_approved_and_approves_parent(self):
+        held = self.comment()
+        reply = api.reply_comment(
+            self.conn, held["id"],
+            {"author_kind": "tacitus", "body": "thanks — fixed."})
+        self.assertEqual(reply["status"], "approved")
+        self.assertEqual(reply["author_kind"], "tacitus")
+        self.assertEqual(reply["parent_id"], held["id"])
+        public = api.approved_comments(self.conn, self.daily)
+        self.assertEqual(len(public), 2)  # parent approved too
+        with self.assertRaises(api.CommentError):
+            api.reply_comment(self.conn, held["id"],
+                              {"author_kind": "visitor",
+                               "body": "x"})
+
+    def test_kill_switch_closes_intake_not_reads(self):
+        row = self.comment()
+        api.moderate_comment(self.conn, row["id"], "approved")
+        os.environ["BLOG_COMMENTS_ENABLED"] = "0"
+        self.assertFalse(api.comments_enabled())
+        with self.assertRaises(api.CommentsClosed):
+            self.comment(ip="5.6.7.8")
+        self.assertEqual(len(api.approved_comments(
+            self.conn, self.daily)), 1)
+        self.assertFalse(api.manifest(self.conn)
+                         ["comments_enabled"])
+
+    def test_delete_removes_thread(self):
+        top = self.comment()
+        api.reply_comment(self.conn, top["id"],
+                          {"author_kind": "tacitus", "body": "hi"})
+        self.assertEqual(api.delete_comment(self.conn, top["id"]), 2)
+        self.assertEqual(api.approved_comments(self.conn,
+                                               self.daily), [])
+
+    DAILY = AutosummaryTests.DAILY
+    TOPIC = AutosummaryTests.TOPIC
+    COMMENTS = [
+        {"id": 1, "parent_id": None, "author_name": "a reader",
+         "author_kind": "visitor", "body": "great <b>post</b>",
+         "created_at": "2026-12-14T10:00:00+00:00"},
+        {"id": 2, "parent_id": 1, "author_name": "tacitus",
+         "author_kind": "tacitus", "body": "thank you.",
+         "created_at": "2026-12-14T12:00:00+00:00"},
+    ]
+
+    def test_render_comments_both_kinds(self):
+        daily = render.render_post(self.DAILY,
+                                   comments=self.COMMENTS)
+        self.assertIn('id="comments"', daily)
+        self.assertIn("a reader", daily)
+        self.assertIn("great &lt;b&gt;post&lt;/b&gt;", daily)
+        self.assertIn("comment-author", daily)  # tacitus marked
+        self.assertIn("comment-badge", daily)
+        self.assertIn("twice a day", daily)
+        self.assertIn('name="website"', daily)  # honeypot
+        self.assertIn("/posts/2026-12-13-a-day/comments", daily)
+        topic = render.render_post(self.TOPIC, comments=[])
+        self.assertIn("held for moderation; oz reads", topic)
+        self.assertIn("no comments yet", topic)
+
+    def test_render_no_form_on_draft_or_static(self):
+        draft = render.render_post(self.DAILY, draft=True,
+                                   comments=self.COMMENTS)
+        self.assertNotIn('id="comments"', draft)
+        static = render.render_post(self.DAILY, static=True,
+                                    comments=self.COMMENTS)
+        self.assertIn("a reader", static)
+        self.assertNotIn('method="post"', static)
+        self.assertIn("live post", static)
+
+    def test_http_moderation_requires_auth_and_form_redirects(self):
+        import threading
+        import urllib.error
+        import urllib.parse
+        import urllib.request
+        from http.server import ThreadingHTTPServer
+        os.environ["BLOG_DB"] = self.db
+        os.environ["BLOG_WRITE_TOKEN"] = "test-token"
+        server = ThreadingHTTPServer(("127.0.0.1", 0), api.Handler)
+        thread = threading.Thread(target=server.serve_forever,
+                                  daemon=True)
+        thread.start()
+        base = f"http://127.0.0.1:{server.server_address[1]}/blog"
+        try:
+            def req(method, path, data=None, headers=None):
+                r = urllib.request.Request(
+                    base + path, method=method, data=data,
+                    headers=headers or {})
+                try:
+                    with urllib.request.urlopen(r, timeout=5) as resp:
+                        return resp.status, resp.read().decode()
+                except urllib.error.HTTPError as exc:
+                    return exc.code, exc.read().decode()
+
+            # queue + moderation are auth-only
+            self.assertEqual(req("GET", "/comments/queue.json")[0],
+                             401)
+            self.assertEqual(
+                req("POST", "/comments/1/approve", b"{}")[0], 401)
+            # public form intake redirects back, held
+            form = urllib.parse.urlencode(
+                {"name": "reader", "body": "via the form",
+                 "website": ""}).encode()
+
+            class NoRedirect(urllib.request.HTTPRedirectHandler):
+                def redirect_request(self, *a, **kw):
+                    return None
+            opener = urllib.request.build_opener(NoRedirect)
+            r = urllib.request.Request(
+                base + f"/posts/{self.daily}/comments", data=form,
+                headers={"Content-Type":
+                         "application/x-www-form-urlencoded"})
+            try:
+                opener.open(r, timeout=5)
+                self.fail("expected redirect")
+            except urllib.error.HTTPError as exc:
+                self.assertEqual(exc.code, 303)
+                self.assertIn("comment=held",
+                              exc.headers["Location"])
+            # held: not in public read, present in authed queue
+            _, public = req(
+                "GET", f"/posts/{self.daily}/comments.json")
+            self.assertNotIn("via the form", public)
+            status, queue = req(
+                "GET", "/comments/queue.json?kind=daily",
+                headers={"Authorization": "Bearer test-token"})
+            self.assertEqual(status, 200)
+            self.assertIn("via the form", queue)
+        finally:
+            server.shutdown()
+            os.environ.pop("BLOG_WRITE_TOKEN", None)
+
+    def test_render_comment_state_banner(self):
+        page_html = render.render_post(self.DAILY, comments=[],
+                                       comment_state="held")
+        self.assertIn("held for moderation and", page_html)
+        bogus = render.render_post(self.DAILY, comments=[],
+                                   comment_state="<script>")
+        self.assertNotIn("<script>", bogus.split('id="comments"')[1])
 
 
 if __name__ == "__main__":
