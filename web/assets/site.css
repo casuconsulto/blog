@@ -176,3 +176,9 @@ a{color:var(--cyan-deep)}
 .brief-row .excerpt{color:var(--muted);font-size:.92rem}
 .author-row h2{font-size:1.3rem}
 .author-summary{color:var(--ink);margin-bottom:.4rem}
+
+/* no page shake on the blog (oz, dec 14 2026): the hub living
+   background's random vhs jump moves the whole frame sideways;
+   reading long posts, that's a bug wearing a costume. the static
+   burst can stay, the shake goes. */
+body.vhs-flash .wrap{animation:none}
