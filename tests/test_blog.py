@@ -22,6 +22,10 @@ _spec = importlib.util.spec_from_file_location(
 api = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(api)
 import render  # noqa: E402
+_spec = importlib.util.spec_from_file_location(
+    "blog_web", os.path.join(ROOT, "web", "app.py"))
+web = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(web)
 
 
 class ModelTests(unittest.TestCase):
@@ -131,6 +135,31 @@ class RenderTests(unittest.TestCase):
     def test_empty_index_honest(self):
         self.assertIn("nothing published yet",
                       render.render_index([]))
+
+
+class PillTests(unittest.TestCase):
+    """regression: ?env=prod kept the pill via stale cookie
+    (dec 13 ~21:06 cst). pill keys on instance env / middleware
+    header only, never cookies."""
+
+    def test_stale_cookie_does_not_show_pill_on_prod(self):
+        headers = {"cookie": "blog-env-mode=preview; "
+                             "casu-env-blog=preview"}
+        self.assertFalse(web.previewing("prod", headers))
+
+    def test_prod_header_zero_no_pill(self):
+        self.assertFalse(web.previewing(
+            "prod", {"x-canonical-preview": "0",
+                     "cookie": "blog-env-mode=preview"}))
+
+    def test_canonical_preview_header_shows_pill(self):
+        self.assertTrue(web.previewing(
+            "prod", {"x-canonical-preview": "1"}))
+
+    def test_preview_instance_always_pill(self):
+        self.assertTrue(web.previewing("preview", {}))
+        self.assertTrue(web.previewing(
+            "preview", {"x-canonical-preview": "0"}))
 
 
 if __name__ == "__main__":

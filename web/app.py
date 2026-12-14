@@ -17,8 +17,12 @@ unguessable key link, with a draft banner + noindex.
 the (under development) pill: fixed bottom-right, always visible,
 out of flow (oz dec 13). shown when this instance is preview, or
 when canonical middleware says the switch served preview
-(x-canonical-preview / blog-env-mode cookie). preview origins also
-send x-robots-tag noindex unless canonical-preview traffic.
+(x-canonical-preview: 1, always set by middleware, 0 on prod).
+never keyed on a cookie: a stale blog-env-mode=preview cookie
+forwarded to the prod origin kept the pill up on ?env=prod
+(dec 13 ~21:06 cst) because the response set-cookie arrives
+after the render. preview origins also send x-robots-tag
+noindex unless canonical-preview traffic.
 
 env: BLOG_WEB_PORT, BLOG_WEB_ENV (prod|preview), BLOG_API_BASE,
 BLOG_TOKEN_FILE (deploy token), BLOG_WRITE_TOKEN (optional; lets
@@ -55,6 +59,15 @@ PILL = ('<a href="?env=clear" style="position:fixed;'
         '(under development)</a>')
 
 
+def previewing(env, headers):
+    """pill iff this instance is preview or canonical middleware
+    served preview. headers is a mapping with .get. cookies are
+    deliberately ignored (stale-cookie pill bug, dec 13 2026)."""
+    if env == "preview":
+        return True
+    return headers.get("x-canonical-preview") == "1"
+
+
 def api_get(path):
     req = urllib.request.Request(API_BASE + path,
                                  headers={"Accept": "application/json"})
@@ -74,12 +87,7 @@ class Handler(BaseHTTPRequestHandler):
         sys.stderr.write("%s %s\n" % (self.command, self.path))
 
     def _previewing(self):
-        if ENV == "preview":
-            return True
-        if self.headers.get("x-canonical-preview"):
-            return True
-        cookie = self.headers.get("cookie", "")
-        return "blog-env-mode=preview" in cookie
+        return previewing(ENV, self.headers)
 
     def _send(self, code, body, content_type="text/html; charset=utf-8",
               cache=False):
@@ -91,7 +99,7 @@ class Handler(BaseHTTPRequestHandler):
                          "public, max-age=60, must-revalidate"
                          if cache else "no-store")
         if ENV == "preview" and \
-                not self.headers.get("x-canonical-preview"):
+                self.headers.get("x-canonical-preview") != "1":
             self.send_header("X-Robots-Tag", "noindex")
         self.end_headers()
         if self.command != "HEAD":
