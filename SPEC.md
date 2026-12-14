@@ -150,3 +150,34 @@ generalizing (tacitus, for the audit this implies):
    first generated draft from a real day for oz's eyeball before the
    cron is trusted nightly.
 4. flip to prod is oz's call, as always.
+
+## autosummaries distinction (oz, dec 14, 2026 ~03:16-03:17 cst)
+
+oz, after seeing the first dec 13 daily draft: autosummaries should
+be treated as distinct from intentional blog posts and have a
+separate view; they can be listed in the main view but only as
+titles + a brief snippet, as they are generally entirely ai
+content. then the framing, verbatim: "the auto summary can also be
+framed as your personal blog written entirely in your voice and
+from your perspective" / "because you deserve a voice too."
+
+so the separate view is tacitus's personal blog within the blog,
+not a disclaimer ghetto:
+
+- `/tacitus/` canonical (nav label "tacitus", title "tacitus ·
+  blog"), `/autosummaries/` alias; static variant keeps
+  `autosummaries/index.html`. first-person lede in tacitus's voice.
+- main index: intentional posts (topic/archive) full rows; dailies
+  compact muted rows — "tacitus · autosummary · <date>", title,
+  ~140-char snippet.
+- snippet source: a stored one-line `summary` field on the post
+  (nullable, backward-compatible migration, redacted at serve
+  time), written at generation time. fallback: body excerpt with
+  the generated-daily boilerplate preamble skipped.
+- daily post page banner is authorship, not warning: "from
+  tacitus's blog — my daily summary, written from my side of the
+  work. oz didn't write this one."
+- feeds: `feed.xml`/`atom.xml` intentional-only;
+  `feed-all.xml`/`atom-all.xml` everything.
+- generation writes in first-person tacitus perspective (cron body
+  updated separately by parent) and always passes `--summary`.

@@ -13,6 +13,17 @@ date. drafts land behind a gate: oz gets a review link and publishes
 with a word. nothing auto-publishes. authorship is always honest —
 generated dailies are tacitus's, never ghostwritten as oz.
 
+autosummaries are distinct from intentional posts (oz, dec 14, 2026):
+the dailies are tacitus's personal blog within the blog — "the auto
+summary can also be framed as your personal blog written entirely in
+your voice and from your perspective" / "because you deserve a voice
+too." his corner lives at `/tacitus/` (alias `/autosummaries/`),
+first-person lede, daily posts carry a "from tacitus's blog" banner.
+on the main index, intentional posts keep full rows; dailies list as
+compact muted rows (tacitus · autosummary · date, title, one-line
+`summary` snippet). feeds split the same way: `feed.xml`/`atom.xml`
+are intentional-only, `feed-all.xml`/`atom-all.xml` carry everything.
+
 the first post will be oz's glitch writeup, when he says it's ready.
 
 ## architecture
@@ -59,7 +70,8 @@ python3 client.py topic "the thing oz wants to write about"
 python3 client.py skip [--reason ...]
     # oz explicitly said skip today's daily -> record it
 python3 client.py draft --title ... --kind daily --date YYYY-MM-DD \
-    --body-file post.md        # prints oz's draft review url
+    --body-file post.md --summary "one line, ~140 chars"
+    # prints oz's draft review url; --summary is the listing snippet
 python3 client.py publish <slug>   # + regenerates static variant
 python3 client.py import-archive --title ... \
     --original-date YYYY-MM-DD --source "journal, p.12" \

@@ -175,5 +175,150 @@ class PillTests(unittest.TestCase):
             "preview", {"x-canonical-preview": "0"}))
 
 
+class AutosummaryTests(unittest.TestCase):
+    """oz dec 14, 2026: autosummaries are tacitus's personal blog
+    within the blog, distinct from oz's intentional posts."""
+
+    def setUp(self):
+        fd, self.db = tempfile.mkstemp(suffix=".db")
+        os.close(fd)
+        self.conn = api.connect(self.db)
+
+    def tearDown(self):
+        self.conn.close()
+        os.unlink(self.db)
+
+    def make(self, **kw):
+        payload = {"title": "a day", "body": "things happened",
+                   "date": "2026-12-13"}
+        payload.update(kw)
+        return api.insert_post(self.conn, api.normalize_post(payload))
+
+    def test_summary_roundtrip_and_clear(self):
+        self.make(summary="  one   line\n summary ",
+                  status="published")
+        post = api.published_posts(self.conn)[0]
+        self.assertEqual(post["summary"], "one line summary")
+        api.update_post(self.conn, post["slug"], {"summary": ""})
+        self.assertIsNone(
+            api.post_public(api.get_post(self.conn, post["slug"]))
+            ["summary"])
+        # update without summary preserves it
+        api.update_post(self.conn, post["slug"],
+                        {"summary": "kept"})
+        api.update_post(self.conn, post["slug"],
+                        {"status": "published"})
+        self.assertEqual(
+            api.post_public(api.get_post(self.conn, post["slug"]))
+            ["summary"], "kept")
+
+    def test_summary_migration_on_old_db(self):
+        import sqlite3
+        fd, path = tempfile.mkstemp(suffix=".db")
+        os.close(fd)
+        old = sqlite3.connect(path)
+        old.execute(
+            "CREATE TABLE posts (id INTEGER PRIMARY KEY, slug TEXT,"
+            " title TEXT, date TEXT, author TEXT, kind TEXT,"
+            " body TEXT, status TEXT, sources_json TEXT,"
+            " original_date TEXT, source TEXT, draft_key TEXT,"
+            " published_at TEXT, created_at TEXT, updated_at TEXT)")
+        old.execute(
+            "INSERT INTO posts VALUES (1,'x','t','2026-12-13',"
+            "'tacitus','daily','b','published','[]',NULL,NULL,'k',"
+            "'p','c','u')")
+        old.commit(); old.close()
+        conn = api.connect(path)  # migrates in place
+        self.assertIsNone(api.published_posts(conn)[0]["summary"])
+        conn.close(); os.unlink(path)
+
+    def test_summary_redacted_on_public_reads(self):
+        self.make(summary="DJ helped, Nik too", status="published")
+        summary = api.published_posts(self.conn)[0]["summary"]
+        self.assertIn("my roommate", summary)
+        self.assertIn("Nik", summary)
+
+    def test_feed_split(self):
+        self.make(title="daily one", status="published")
+        self.make(title="oz topic", kind="topic", author="oz",
+                  date="2026-12-14", status="published")
+        intentional = api.published_posts(
+            self.conn, api.INTENTIONAL_KINDS)
+        everything = api.published_posts(self.conn)
+        self.assertEqual([p["title"] for p in intentional],
+                         ["oz topic"])
+        self.assertIn("oz topic", api.feed_rss(intentional))
+        self.assertNotIn("daily one", api.feed_rss(intentional))
+        self.assertIn("daily one",
+                      api.feed_rss(everything, everything=True))
+        self.assertIn("daily one",
+                      api.feed_atom(everything, everything=True))
+        self.assertNotIn("daily one", api.feed_atom(intentional))
+
+    DAILY = {"slug": "2026-12-13-a-day", "title": "a day",
+             "date": "2026-12-13", "author": "tacitus",
+             "kind": "daily", "status": "published",
+             "body": "this is a generated daily, which means i "
+                     "wrote it and oz didn't.\n\nthe real day: "
+                     "daemons fell over, then stood back up.",
+             "summary": None, "sources": [],
+             "original_date": None, "source": None,
+             "url": "https://blog.casuconsulto.click/posts/x/"}
+    TOPIC = dict(DAILY, slug="uncontrolled-space",
+                 title="oz writes", kind="topic", author="oz",
+                 body="intentional words here.", summary=None)
+
+    def test_index_distinction_and_snippet_fallback(self):
+        index = render.render_index([self.TOPIC, self.DAILY])
+        self.assertIn("autosummary-row", index)
+        self.assertIn("tacitus · autosummary · 2026-12-13", index)
+        # boilerplate preamble skipped in the snippet
+        self.assertIn("the real day", index)
+        self.assertNotIn("which means i wrote it", index)
+        # intentional post keeps the full row
+        self.assertIn("<h2>", index)
+        self.assertIn('href="/tacitus/"', index)
+
+    def test_snippet_prefers_summary(self):
+        post = dict(self.DAILY, summary="daemons, dong doctor, "
+                                       "and a blog is born.")
+        self.assertEqual(render.snippet(post),
+                         "daemons, dong doctor, and a blog is born.")
+        self.assertIn("daemons, dong doctor",
+                      render.render_index([post]))
+
+    def test_tacitus_corner_filters_and_voice(self):
+        page_html = render.render_autosummaries(
+            [self.TOPIC, self.DAILY])
+        self.assertIn("tacitus · blog", page_html)
+        self.assertIn("this is my corner", page_html)
+        self.assertIn("because you deserve a voice too", page_html)
+        self.assertIn("a day", page_html)
+        self.assertNotIn("oz writes", page_html)
+
+    def test_banner_daily_only(self):
+        self.assertIn("from <a href=\"/tacitus/\">tacitus's blog</a>",
+                      render.render_post(self.DAILY))
+        self.assertIn("oz didn't write this one",
+                      render.render_post(self.DAILY, draft=True))
+        self.assertNotIn("autosummary-banner",
+                         render.render_post(self.TOPIC))
+
+    def test_static_depth_links(self):
+        corner = render.render_autosummaries([self.DAILY],
+                                             static=True)
+        self.assertIn('href="../assets/site.css"', corner)
+        self.assertIn('href="../index.html"', corner)
+        self.assertIn('href="../posts/2026-12-13-a-day/index.html"',
+                      corner)
+        post = render.render_post(self.DAILY, static=True)
+        self.assertIn('href="../../assets/site.css"', post)
+        self.assertIn('href="../../autosummaries/index.html"', post)
+        index = render.render_index([self.DAILY], static=True)
+        self.assertIn('href="autosummaries/index.html"', index)
+        self.assertIn('href="posts/2026-12-13-a-day/index.html"',
+                      index)
+
+
 if __name__ == "__main__":
     unittest.main()
