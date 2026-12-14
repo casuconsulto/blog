@@ -5,10 +5,14 @@
 //
 // prod mode: rewrite to the production web origin on cloudzy.
 // preview mode: rewrite directly to the preview web origin.
-// badge: web tier reads the blog-env-mode cookie set here (or the
-// x-canonical-preview header) and shows the (under development)
-// pill, fixed bottom-right. noindex: x-canonical-preview tells the
-// preview service this is canonical traffic, skip X-Robots-Tag.
+// badge: web tier shows the (under development) pill, fixed
+// bottom-right, when its instance is preview or this middleware
+// served preview (x-canonical-preview: 1). the header is always
+// overridden, 0 on prod, so nothing stale or spoofed leaks into
+// the render — the old blog-env-mode cookie did exactly that on
+// ?env=prod (dec 13 ~21:06 cst) and is expired below. noindex:
+// x-canonical-preview: 1 tells the preview service this is
+// canonical traffic, skip X-Robots-Tag.
 // visitor override: ?env=preview|prod|clear (dev and
 // development alias preview, oz dec 13 2026; cookie always
 // stores canonical preview), cookie casu-env-blog,
@@ -67,14 +71,14 @@ export default async function middleware(request) {
     "x-served-from": mode,
     "x-env-source": source,
   });
-  if (mode === "preview") {
-    headers.set("x-middleware-request-x-canonical-preview", "1");
-    headers.set("x-middleware-override-headers", "x-canonical-preview");
-  }
+  headers.set("x-middleware-request-x-canonical-preview",
+    mode === "preview" ? "1" : "0");
+  headers.set("x-middleware-override-headers", "x-canonical-preview");
   if (setCookie) headers.append("set-cookie", setCookie);
+  // expire the retired badge cookie wherever it still loiters
   headers.append(
     "set-cookie",
-    "blog-env-mode=" + mode + "; Path=/; SameSite=Lax");
+    "blog-env-mode=; Max-Age=0; Path=/; SameSite=Lax");
   return new Response(null, { headers });
 }
 
