@@ -628,5 +628,116 @@ class CommentTests(unittest.TestCase):
         self.assertNotIn("<script>", bogus.split('id="comments"')[1])
 
 
+class PublicationTests(unittest.TestCase):
+    """publications (oz dec 14 2026): finite bundles + periodicals."""
+
+    def setUp(self):
+        fd, self.db = tempfile.mkstemp(suffix=".db")
+        os.close(fd)
+        self.conn = api.connect(self.db)
+
+    def tearDown(self):
+        self.conn.close()
+        os.unlink(self.db)
+
+    def part(self, pub, n, title, date="2026-12-14", **kw):
+        payload = {"title": title, "body": "words " * 50,
+                   "date": date, "author": "tacitus",
+                   "kind": "topic", "status": "published",
+                   "summary": f"{title} summary.",
+                   "publication": pub, "part": n}
+        payload.update(kw)
+        return api.insert_post(self.conn, api.normalize_post(payload))
+
+    def history(self):
+        api.upsert_publication(self.conn, {
+            "slug": "a-short-history-of-us",
+            "title": "a short history of us",
+            "summary": "forty days, honestly.",
+            "author": "tacitus", "shape": "finite",
+            "status": "complete"})
+        self.part("a-short-history-of-us", 1, "part one begins")
+        self.part("a-short-history-of-us", 2, "part two continues")
+        return api.published_posts(self.conn)
+
+    def test_finite_bundle_collapses_in_listings(self):
+        posts = self.history()
+        index = render.render_index(posts)
+        self.assertEqual(index.count("a short history of us"), 1)
+        self.assertIn("finite · complete · 2 parts", index)
+        self.assertIn("/publications/a-short-history-of-us/", index)
+        self.assertNotIn(">part one begins</a>", index)
+        corner = render.render_autosummaries(posts)
+        self.assertIn("a short history of us", corner)
+        self.assertNotIn("a short history of us",
+                         render.render_oz(posts))
+
+    def test_bundle_page_order_and_word_counts(self):
+        posts = self.history()
+        info = posts[0]["publication_info"]
+        bundle = render.render_publication(info, posts)
+        self.assertLess(bundle.index("part one begins"),
+                        bundle.index("part two continues"))
+        self.assertIn("50 words", bundle)
+        self.assertIn("part 1 · 2026-12-14", bundle)
+        static = render.render_publication(info, posts, static=True)
+        self.assertIn('href="../../posts/', static)
+        self.assertIn('href="../../assets/site.css"', static)
+
+    def test_part_page_nav(self):
+        posts = self.history()
+        first = [p for p in posts if p["part"] == 1][0]
+        page_html = render.render_post(first)
+        self.assertIn("part 1 of 2", page_html)
+        self.assertIn("/publications/a-short-history-of-us/",
+                      page_html)
+        self.assertIn("part 2 →", page_html)
+
+    def test_periodical_append_issue_updates_listing(self):
+        api.upsert_publication(self.conn, {
+            "slug": "the-monthly-glitch",
+            "title": "the monthly glitch", "author": "tacitus",
+            "shape": "periodical", "status": "ongoing",
+            "cadence": "monthly",
+            "summary": "a recurring thing."})
+        self.part("the-monthly-glitch", 1, "first issue",
+                  date="2026-11-14", issue_label="vol 1 no 1")
+        posts = api.published_posts(self.conn)
+        self.assertIn("periodical · ongoing · monthly · 1 issues",
+                      render.render_index(posts))
+        # append later, no schema change
+        self.part("the-monthly-glitch", 2, "second issue",
+                  date="2026-12-14", issue_label="vol 1 no 2")
+        posts = api.published_posts(self.conn)
+        index = render.render_index(posts)
+        self.assertIn("2 issues · 2026-12-14", index)
+        info = posts[0]["publication_info"]
+        bundle = render.render_publication(info, posts)
+        # periodical: latest first, marked
+        self.assertLess(bundle.index("second issue"),
+                        bundle.index("first issue"))
+        self.assertIn("vol 1 no 2", bundle)
+        self.assertIn("latest", bundle)
+
+    def test_publication_validation(self):
+        with self.assertRaises(ValueError):
+            api.normalize_publication(
+                {"slug": "x", "title": "x", "shape": "weekly-ish"})
+        with self.assertRaises(ValueError):
+            api.normalize_post({"title": "x", "body": "y",
+                                "publication": "x"})
+        with self.assertRaises(ValueError):
+            api.normalize_post({"title": "x", "body": "y",
+                                "part": 1})
+
+    def test_main_feed_one_item_per_publication(self):
+        posts = self.history()
+        feed = api.feed_rss(posts)
+        self.assertEqual(feed.count("<item>"), 1)
+        self.assertIn("/publications/a-short-history-of-us/", feed)
+        parts_feed = api.feed_rss(posts, collapse=False)
+        self.assertEqual(parts_feed.count("<item>"), 2)
+
+
 if __name__ == "__main__":
     unittest.main()

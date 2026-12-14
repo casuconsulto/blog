@@ -119,6 +119,18 @@ CREATE TABLE IF NOT EXISTS posts (
     updated_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS posts_date ON posts(date);
+CREATE TABLE IF NOT EXISTS publications (
+    slug TEXT PRIMARY KEY,
+    title TEXT NOT NULL,
+    summary TEXT,
+    intro TEXT,
+    author TEXT,
+    shape TEXT NOT NULL DEFAULT 'finite',
+    status TEXT NOT NULL DEFAULT 'ongoing',
+    cadence TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS topics (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     date TEXT NOT NULL,
@@ -199,6 +211,14 @@ def connect(path=None):
     cols = {r[1] for r in conn.execute("PRAGMA table_info(posts)")}
     if "summary" not in cols:
         conn.execute("ALTER TABLE posts ADD COLUMN summary TEXT")
+    # publications added dec 14, 2026 (oz: formalize the notion;
+    # finite bundles and periodicals/recurring series).
+    if "publication" not in cols:
+        conn.execute("ALTER TABLE posts ADD COLUMN publication TEXT")
+    if "part" not in cols:
+        conn.execute("ALTER TABLE posts ADD COLUMN part INTEGER")
+    if "issue_label" not in cols:
+        conn.execute("ALTER TABLE posts ADD COLUMN issue_label TEXT")
     conn.commit()
     return conn
 
@@ -227,7 +247,8 @@ def normalize_post(payload, existing=None):
         raise ValueError("post must be a json object")
     out = dict(existing) if existing else {}
     for field in ("title", "date", "author", "kind", "body", "status",
-                  "summary", "original_date", "source", "slug"):
+                  "summary", "original_date", "source", "slug",
+                  "publication", "part", "issue_label"):
         if payload.get(field) is not None:
             out[field] = payload[field]
     if payload.get("sources") is not None:
@@ -240,6 +261,17 @@ def normalize_post(payload, existing=None):
     out.setdefault("status", "draft")
     out.setdefault("sources", [])
     out.setdefault("summary", None)
+    out.setdefault("publication", None)
+    out.setdefault("part", None)
+    out.setdefault("issue_label", None)
+    if out["publication"] is not None:
+        if not re.fullmatch(r"[a-z0-9][a-z0-9-]*",
+                            str(out["publication"])):
+            raise ValueError("publication must be a slug")
+        if not isinstance(out["part"], int) or out["part"] < 1:
+            raise ValueError("publication posts require part >= 1")
+    elif out["part"] is not None or out["issue_label"]:
+        raise ValueError("part/issue_label require publication")
     if out["summary"] is not None:
         if not isinstance(out["summary"], str):
             raise ValueError("summary must be a string")
@@ -279,6 +311,8 @@ def post_public(row, include_key=False):
         "slug": row["slug"], "title": row["title"], "date": row["date"],
         "author": row["author"], "kind": row["kind"], "body": row["body"],
         "summary": row["summary"],
+        "publication": row["publication"], "part": row["part"],
+        "issue_label": row["issue_label"],
         "status": row["status"],
         "sources": json.loads(row["sources_json"] or "[]"),
         "original_date": row["original_date"], "source": row["source"],
@@ -299,14 +333,15 @@ def insert_post(conn, post):
     conn.execute(
         "INSERT INTO posts (slug,title,date,author,kind,body,summary,"
         "status,sources_json,original_date,source,draft_key,"
-        "published_at,created_at,updated_at) "
-        "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        "published_at,created_at,updated_at,publication,part,"
+        "issue_label) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
         (post["slug"], post["title"], post["date"], post["author"],
          post["kind"], post["body"], post.get("summary"),
          post["status"],
          json.dumps(post["sources"]), post.get("original_date"),
          post.get("source"), secrets.token_urlsafe(18), published_at,
-         now, now))
+         now, now, post.get("publication"), post.get("part"),
+         post.get("issue_label")))
     conn.commit()
     return get_post(conn, post["slug"])
 
@@ -325,12 +360,15 @@ def update_post(conn, slug, payload):
     conn.execute(
         "UPDATE posts SET title=?,date=?,author=?,kind=?,body=?,"
         "summary=?,status=?,sources_json=?,original_date=?,source=?,"
-        "published_at=?,updated_at=? WHERE slug=?",
+        "published_at=?,updated_at=?,publication=?,part=?,"
+        "issue_label=? WHERE slug=?",
         (merged["title"], merged["date"], merged["author"],
          merged["kind"], merged["body"], merged.get("summary"),
          merged["status"],
          json.dumps(merged["sources"]), merged.get("original_date"),
-         merged.get("source"), published_at, now, slug))
+         merged.get("source"), published_at, now,
+         merged.get("publication"), merged.get("part"),
+         merged.get("issue_label"), slug))
     conn.commit()
     return get_post(conn, slug)
 
@@ -343,6 +381,131 @@ def get_post(conn, slug):
 INTENTIONAL_KINDS = ("topic", "archive")
 
 
+PUBLICATION_SHAPES = ("finite", "periodical")
+PUBLICATION_STATUSES = ("ongoing", "complete")
+
+
+def normalize_publication(payload, existing=None):
+    """a publication (oz, dec 14 2026): a first-class bundle of
+    posts. shape finite = fixed parts, a complete work in reading
+    order; periodical = recurring series, issues appended over
+    time, cadence noted (weekly/monthly/irregular/...). status
+    ongoing|complete. parts carry order + own dates + optional
+    issue_label (vol/issue, date-based, whatever fits)."""
+    if not isinstance(payload, dict):
+        raise ValueError("publication must be a json object")
+    out = dict(existing) if existing else {}
+    for field in ("slug", "title", "summary", "intro", "author",
+                  "shape", "status", "cadence"):
+        if payload.get(field) is not None:
+            out[field] = payload[field]
+    out.setdefault("shape", "finite")
+    out.setdefault("status", "ongoing")
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]*",
+                        str(out.get("slug", ""))):
+        raise ValueError("publication slug required (lowercase+hyphens)")
+    if not str(out.get("title", "")).strip():
+        raise ValueError("publication title required")
+    if out.get("author") and out["author"] not in AUTHORS:
+        raise ValueError(f"author must be one of {AUTHORS}")
+    if out["shape"] not in PUBLICATION_SHAPES:
+        raise ValueError(f"shape must be one of {PUBLICATION_SHAPES}")
+    if out["status"] not in PUBLICATION_STATUSES:
+        raise ValueError(
+            f"status must be one of {PUBLICATION_STATUSES}")
+    if out.get("summary"):
+        out["summary"] = " ".join(str(out["summary"]).split())
+    return out
+
+
+def publication_row(conn, slug):
+    return conn.execute("SELECT * FROM publications WHERE slug=?",
+                        (slug,)).fetchone()
+
+
+def upsert_publication(conn, payload):
+    slug = payload.get("slug")
+    existing = publication_row(conn, slug) if slug else None
+    pub = normalize_publication(
+        payload, dict(existing) if existing else None)
+    now = datetime.now(timezone.utc).isoformat()
+    conn.execute(
+        "INSERT INTO publications (slug,title,summary,intro,author,"
+        "shape,status,cadence,created_at,updated_at) "
+        "VALUES (?,?,?,?,?,?,?,?,?,?) "
+        "ON CONFLICT(slug) DO UPDATE SET title=excluded.title,"
+        "summary=excluded.summary,intro=excluded.intro,"
+        "author=excluded.author,shape=excluded.shape,"
+        "status=excluded.status,cadence=excluded.cadence,"
+        "updated_at=excluded.updated_at",
+        (pub["slug"], pub["title"], pub.get("summary"),
+         pub.get("intro"), pub.get("author"), pub["shape"],
+         pub["status"], pub.get("cadence"),
+         existing["created_at"] if existing else now, now))
+    conn.commit()
+    return publication_row(conn, pub["slug"])
+
+
+def publication_public(conn, row, include_parts=True):
+    parts = []
+    if include_parts:
+        rows = conn.execute(
+            "SELECT * FROM posts WHERE publication=? "
+            "AND status='published' ORDER BY part ASC, date ASC",
+            (row["slug"],)).fetchall()
+        parts = [redact_obj(post_public(r)) for r in rows]
+    dates = [p["date"] for p in parts]
+    return redact_obj({
+        "slug": row["slug"], "title": row["title"],
+        "summary": row["summary"], "intro": row["intro"],
+        "author": row["author"] or (parts[0]["author"] if parts
+                                    else None),
+        "shape": row["shape"], "status": row["status"],
+        "cadence": row["cadence"],
+        "url": f"{SITE}/publications/{row['slug']}/",
+        "feed_url": f"{SITE}/publications/{row['slug']}/feed.xml",
+        "part_count": len(parts),
+        "date": max(dates) if dates else None,
+        "date_range": ([min(dates), max(dates)] if dates else None),
+        "parts": parts,
+        "created_at": row["created_at"],
+        "updated_at": row["updated_at"],
+    })
+
+
+def enrich_post(conn, post):
+    slug = post.get("publication")
+    if not slug:
+        post["publication_info"] = None
+        post["publication_parts"] = []
+        return post
+    row = publication_row(conn, slug)
+    if row:
+        info = publication_public(conn, row)
+        post["publication_info"] = {
+            k: info[k] for k in
+            ("slug", "title", "summary", "intro", "author", "shape",
+             "status", "cadence", "url", "feed_url", "part_count",
+             "date", "date_range")}
+        post["publication_parts"] = [
+            {"slug": p["slug"], "title": p["title"],
+             "part": p["part"], "issue_label": p["issue_label"],
+             "url": p["url"]}
+            for p in info["parts"]]
+    else:
+        post["publication_info"] = {
+            "slug": slug, "title": slug, "summary": None,
+            "intro": None, "author": post["author"],
+            "shape": "finite", "status": "ongoing",
+            "cadence": None,
+            "url": f"{SITE}/publications/{slug}/",
+            "feed_url": f"{SITE}/publications/{slug}/feed.xml",
+            "part_count": 0, "date": post["date"],
+            "date_range": [post["date"], post["date"]]}
+        post["publication_parts"] = []
+    return post
+
+
 def published_posts(conn, kind=None):
     q = "SELECT * FROM posts WHERE status='published'"
     args = []
@@ -351,7 +514,8 @@ def published_posts(conn, kind=None):
         q += f" AND kind IN ({','.join('?' * len(kinds))})"
         args.extend(kinds)
     q += " ORDER BY date DESC, published_at DESC, id DESC"
-    return [redact_obj(post_public(r)) for r in conn.execute(q, args)]
+    return [enrich_post(conn, redact_obj(post_public(r)))
+            for r in conn.execute(q, args)]
 
 
 def comment_public(row):
@@ -537,7 +701,7 @@ def manifest(conn):
         "SELECT COUNT(*) FROM posts WHERE status='published'"
     ).fetchone()[0]
     return {
-        "service": "blog api", "version": "1.2.0",
+        "service": "blog api", "version": "1.3.0",
         "description": "oz's blog as entries in a database, rendered "
                        "on demand. intentional topic + archive posts "
                        "by oz; daily autosummaries are tacitus's own "
@@ -551,6 +715,16 @@ def manifest(conn):
         "published_posts": count,
         "kinds": list(KINDS), "authors": list(AUTHORS),
         "comments_enabled": comments_enabled(),
+        "publications": "first-class bundles of posts (oz dec 14 "
+                        "2026): shape finite (fixed parts, reading "
+                        "order, complete) or periodical (recurring "
+                        "series, issues appended over time, "
+                        "cadence noted); status ongoing|complete; "
+                        "listings and main feeds show one item per "
+                        "publication linking to its bundle page; "
+                        "per-publication feed carries the parts",
+        "publication_shapes": list(PUBLICATION_SHAPES),
+        "publication_statuses": list(PUBLICATION_STATUSES),
         "comments": "anonymous, held for moderation; tacitus "
                     "sweeps his own queue twice daily and replies; "
                     "comments on oz's posts queue for oz",
@@ -575,10 +749,19 @@ def manifest(conn):
             "comment_queue":
                 f"GET {BASE}/comments/queue.json (Bearer token)",
             "create_post": f"POST {BASE}/posts (Bearer token)",
+            "publications_json": f"{BASE}/publications.json",
+            "publication_json":
+                f"{BASE}/publications/<slug>.json",
+            "publication_feed":
+                f"{BASE}/publications/<slug>/feed.xml",
+            "upsert_publication":
+                f"POST {BASE}/publications (Bearer token)",
             "record_topic": f"POST {BASE}/topics (Bearer token)",
             "record_skip": f"POST {BASE}/skip (Bearer token)",
         },
         "pages": {"blog": SITE + "/",
+                  "oz": SITE + "/oz/",
+                  "publication": SITE + "/publications/<slug>/",
                   "tacitus": SITE + "/tacitus/",
                   "autosummaries": SITE + "/autosummaries/",
                   "hub": "https://casuconsulto.click/"},
@@ -615,7 +798,38 @@ def _excerpt(body, limit=400):
     return text[:limit] + ("…" if len(text) > limit else "")
 
 
-def feed_rss(posts, everything=False):
+def collapse_feed_posts(posts):
+    """main feeds: one item per publication (linking to the bundle),
+    positioned at its newest part; standalone posts as themselves.
+    per-publication feeds carry the parts/issues themselves."""
+    out, seen = [], set()
+    for p in posts:
+        info = p.get("publication_info")
+        if info:
+            if info["slug"] in seen:
+                continue
+            seen.add(info["slug"])
+            unit = "issues" if info["shape"] == "periodical" \
+                else "parts"
+            out.append({
+                "title": info["title"], "url": info["url"],
+                "published_at": p.get("published_at"),
+                "created_at": p["created_at"],
+                "author": info["author"] or p["author"],
+                "kind": "publication",
+                "summary": (info.get("summary") or "") +
+                f" ({info['part_count']} {unit}, "
+                f"{info['status']})",
+                "body": info.get("intro") or info.get("summary")
+                or ""})
+        else:
+            out.append(p)
+    return out
+
+
+def feed_rss(posts, everything=False, collapse=True):
+    if collapse:
+        posts = collapse_feed_posts(posts)
     items = []
     for p in posts:
         pub = ""
@@ -645,7 +859,9 @@ def feed_rss(posts, everything=False):
             + "".join(items) + "</channel></rss>\n")
 
 
-def feed_atom(posts, everything=False):
+def feed_atom(posts, everything=False, collapse=True):
+    if collapse:
+        posts = collapse_feed_posts(posts)
     entries = []
     for p in posts:
         updated = p.get("published_at") or p["created_at"]
@@ -806,6 +1022,49 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(
                     200, feed_atom(posts, everything=everything),
                     "application/atom+xml; charset=utf-8")
+            if path in (f"{BASE}/publications.json",
+                        f"{BASE}/publications"):
+                rows = conn.execute(
+                    "SELECT * FROM publications ORDER BY slug"
+                ).fetchall()
+                pubs = [publication_public(conn, r) for r in rows]
+                pubs = [x for x in pubs if x["part_count"]]
+                return self._json(200, {"publications": pubs})
+            m = re.fullmatch(re.escape(BASE) +
+                             r"/publications/([a-z0-9-]+)/feed\.xml",
+                             path)
+            if m:
+                row = publication_row(conn, m.group(1))
+                if not row:
+                    return self._json(404,
+                                      {"error": "no such publication"})
+                info = publication_public(conn, row)
+                parts = sorted(info["parts"],
+                               key=lambda x: x["date"], reverse=True)
+                return self._send(
+                    200, feed_rss(parts, everything=True,
+                                  collapse=False),
+                    "application/rss+xml; charset=utf-8")
+            m = re.fullmatch(re.escape(BASE) +
+                             r"/publications/([a-z0-9-]+)"
+                             r"(\.json|\.txt)?", path)
+            if m:
+                row = publication_row(conn, m.group(1))
+                if not row:
+                    return self._json(404,
+                                      {"error": "no such publication"})
+                info = publication_public(conn, row)
+                if m.group(2) == ".txt":
+                    lines = [info["title"], "",
+                             info.get("summary") or "", ""]
+                    for part in info["parts"]:
+                        lines.append(
+                            f"part {part['part']}: {part['title']} "
+                            f"({part['date']})\n  {part['url']}")
+                    return self._send(
+                        200, "\n".join(lines) + "\n",
+                        "text/plain; charset=utf-8")
+                return self._json(200, {"publication": info})
             m = re.fullmatch(
                 re.escape(BASE) +
                 r"/posts/([a-z0-9-]+)/comments(\.json|\.txt)?", path)
@@ -848,9 +1107,10 @@ class Handler(BaseHTTPRequestHandler):
                              hmac.compare_digest(key, row["draft_key"]))):
                         return self._json(404, {"error": "no such post"},
                                           cache=False)
-                    post = redact_obj(post_public(row, include_key=True))
+                    post = enrich_post(conn, redact_obj(
+                        post_public(row, include_key=True)))
                     return self._json(200, {"post": post}, cache=False)
-                post = redact_obj(post_public(row))
+                post = enrich_post(conn, redact_obj(post_public(row)))
                 if m.group(2) == ".txt":
                     return self._send(200, post_txt(post),
                                       "text/plain; charset=utf-8")
@@ -891,6 +1151,7 @@ class Handler(BaseHTTPRequestHandler):
             re.escape(BASE) +
             r"/comments/(\d+)/(approve|decline|reply)", path)
         if path not in (f"{BASE}/posts", f"{BASE}/topics",
+                        f"{BASE}/publications",
                         f"{BASE}/skip") and not comment_m \
                 and not moderate_m and not re.fullmatch(
                 re.escape(BASE) + r"/posts/[a-z0-9-]+/publish", path):
@@ -947,6 +1208,15 @@ class Handler(BaseHTTPRequestHandler):
                 out = comment_public(row)
                 out["status"] = row["status"]
                 return self._json(200, {"comment": out},
+                                  cache=False)
+            if path == f"{BASE}/publications":
+                try:
+                    row = upsert_publication(conn, payload)
+                except ValueError as exc:
+                    return self._json(400, {"error": str(exc)},
+                                      cache=False)
+                return self._json(201, {"publication":
+                                        publication_public(conn, row)},
                                   cache=False)
             if path == f"{BASE}/posts":
                 try:
@@ -1022,6 +1292,18 @@ class Handler(BaseHTTPRequestHandler):
                                       cache=False)
                 return self._json(200, {"post": post_public(
                     row, include_key=True)}, cache=False)
+            m = re.fullmatch(re.escape(BASE) +
+                             r"/publications/([a-z0-9-]+)", path)
+            if m:
+                try:
+                    row = upsert_publication(
+                        conn, {**payload, "slug": m.group(1)})
+                except ValueError as exc:
+                    return self._json(400, {"error": str(exc)},
+                                      cache=False)
+                return self._json(200, {"publication":
+                                        publication_public(conn, row)},
+                                  cache=False)
             m = re.fullmatch(re.escape(BASE) + r"/topics/(\d+)", path)
             if m:
                 status = payload.get("status")

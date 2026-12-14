@@ -271,12 +271,49 @@ def _post_href(post, static, static_depth=0):
 
 
 def _row_label(post):
-    if post["kind"] == "daily":
+    if post["kind"] == "daily" or post["author"] == "tacitus":
         return f"tacitus · autosummary · {post['date']}"
     label = f"{post['author']} · {post['kind']} · {post['date']}"
     if post.get("original_date"):
         label += f" · originally written {post['original_date']}"
     return label
+
+
+def _pub_href(info, static, static_depth=0):
+    if static:
+        return "../" * static_depth + \
+            f"publications/{info['slug']}/index.html"
+    return f"/publications/{info['slug']}/"
+
+
+def _pub_label(info, parts):
+    """one listing row per publication (oz dec 14 2026): shape,
+    status, cadence, part/issue count, latest date."""
+    unit = "issues" if info["shape"] == "periodical" else "parts"
+    bits = [info.get("author") or parts[0]["author"],
+            info["shape"], info["status"]]
+    if info.get("cadence"):
+        bits.append(info["cadence"])
+    bits.append(f"{len(parts)} {unit}")
+    bits.append(info.get("date") or parts[0]["date"])
+    return " · ".join(str(b) for b in bits)
+
+
+def collapse_posts(posts):
+    """listings collapse a publication to ONE item at its newest
+    part's position; parts never also list separately."""
+    out, seen = [], {}
+    for post in posts:
+        info = post.get("publication_info")
+        if not info:
+            out.append(("post", post))
+        elif info["slug"] in seen:
+            seen[info["slug"]][1].append(post)
+        else:
+            item = (info, [post])
+            seen[info["slug"]] = item
+            out.append(("publication", item))
+    return out
 
 
 def _brief_row(post, static=False, static_depth=0):
@@ -300,6 +337,81 @@ def _body_excerpt(post, limit=700):
     return snippet(bare, limit)
 
 
+def _brief_pub_row(item, static=False, static_depth=0):
+    info, parts = item
+    summary = info.get("summary") or snippet(parts[0], 140)
+    return f"""<article class="post-row brief-row publication-row">
+<p class="autosummary-label">{html.escape(_pub_label(info, parts))}</p>
+<h3><a href="{_pub_href(info, static, static_depth)}">{html.escape(info['title'])}</a></h3>
+<p class="excerpt">{html.escape(summary[:140])}</p>
+</article>"""
+
+
+def _author_pub_row(item, static=False, static_depth=0):
+    info, parts = item
+    ordered = sorted(parts, key=lambda x: x["part"])
+    intro = info.get("intro") or info.get("summary") or ""
+    part_titles = " · ".join(
+        f"{x.get('issue_label') or ('part ' + str(x['part']))}: "
+        f"{x['title']}" for x in ordered)
+    return f"""<article class="post-row author-row publication-row">
+<p class="autosummary-label">{html.escape(_pub_label(info, parts))}</p>
+<h2><a href="{_pub_href(info, static, static_depth)}">{html.escape(info['title'])}</a></h2>
+<p class="excerpt author-summary">{html.escape(info.get('summary') or '')}</p>
+<p class="excerpt">{html.escape(excerpt(intro, 700) if intro else _body_excerpt(ordered[0]))}</p>
+<p class="excerpt publication-parts">{html.escape(part_titles)}</p>
+</article>"""
+
+
+def _listing(posts, row_fn, pub_fn, static=False, static_depth=0):
+    rows = []
+    for kind, item in collapse_posts(posts):
+        if kind == "publication":
+            rows.append(pub_fn(item, static=static,
+                               static_depth=static_depth))
+        else:
+            rows.append(row_fn(item, static=static,
+                               static_depth=static_depth))
+    return "\n".join(rows)
+
+
+def render_publication(info, parts, *, static=False):
+    """bundle page. finite: reading order. periodical: latest
+    issue first, marked latest (documented choice, dec 14)."""
+    depth = 2 if static else 0
+    ordered = sorted(parts, key=lambda x: x["part"])
+    if info["shape"] == "periodical":
+        ordered = list(reversed(ordered))
+    unit = "issue" if info["shape"] == "periodical" else "part"
+    rows = []
+    for i, part in enumerate(ordered):
+        words = len(part["body"].split())
+        label = part.get("issue_label") or f"{unit} {part['part']}"
+        latest = (" · latest" if info["shape"] == "periodical"
+                  and i == 0 else "")
+        rows.append(f"""<article class="post-row author-row">
+<p class="autosummary-label">{html.escape(label)} · {html.escape(part['date'])} · {words:,} words{latest}</p>
+<h2><a href="{_post_href(part, static, depth)}">{html.escape(part['title'])}</a></h2>
+<p class="excerpt author-summary">{html.escape(part.get('summary') or '')}</p>
+<p class="excerpt">{html.escape(_body_excerpt(part))}</p>
+</article>""")
+    feed_href = (f"../../publications/{info['slug']}/feed.xml"
+                 if static else f"/publications/{info['slug']}/feed.xml")
+    intro_html = (f'<div class="post-body">{md_to_html(info["intro"])}</div>'
+                  if info.get("intro") else "")
+    body = f"""<h1 class="site-title">{html.escape(info['title'])}</h1>
+<p class="autosummary-label">{html.escape(_pub_label(info, parts))}</p>
+<p class="lede">{html.escape(info.get('summary') or '')}</p>
+{intro_html}
+<p class="comment-note">subscribe to this publication alone:
+<a href="{feed_href}">rss</a></p>
+{'\n'.join(rows)}"""
+    return page(f"{info['title']} · blog", body, static=static,
+                static_depth=depth,
+                canonical=info.get("url") or SITE + "/",
+                description=info.get("summary") or info["title"])
+
+
 def _author_row(post, static=False, static_depth=0):
     """author-page row: summary line (if any) plus a larger
     ~700-char body excerpt. the post page carries the full text."""
@@ -317,8 +429,8 @@ def _author_row(post, static=False, static_depth=0):
 
 def render_index(posts, *, static=False):
     if posts:
-        listing = "\n".join(
-            _brief_row(p, static=static) for p in posts)
+        listing = _listing(posts, _brief_row, _brief_pub_row,
+                           static=static)
     else:
         listing = ('<p class="empty">nothing published yet.</p>')
     tacitus_href = 'autosummaries/index.html' if static else '/tacitus/'
@@ -342,9 +454,8 @@ def render_oz(posts, *, static=False):
             and "oz" in p["author"].split("+")]
     depth = 1 if static else 0
     if mine:
-        listing = "\n".join(
-            _author_row(p, static=static, static_depth=depth)
-            for p in mine)
+        listing = _listing(mine, _author_row, _author_pub_row,
+                           static=static, static_depth=depth)
     else:
         listing = ('<p class="empty">no intentional posts yet.</p>')
     body = f"""<h1 class="site-title">oz</h1>
@@ -372,9 +483,8 @@ def render_autosummaries(posts, *, static=False):
                if p["kind"] == "daily" or p["author"] == "tacitus"]
     depth = 1 if static else 0
     if dailies:
-        listing = "\n".join(
-            _author_row(p, static=static, static_depth=depth)
-            for p in dailies)
+        listing = _listing(dailies, _author_row, _author_pub_row,
+                           static=static, static_depth=depth)
     else:
         listing = ('<p class="empty">no autosummaries yet. '
                    'first one lands after the next waking day '
@@ -534,9 +644,36 @@ def render_post(post, *, static=False, draft=False, comments=None,
             f'<a href="{corner}">tacitus\'s blog</a> — my daily '
             'summary, written from my side of the work. oz '
             'didn\'t write this one.</div>')
+    pub_nav = ""
+    info = post.get("publication_info")
+    if info:
+        siblings = sorted(post.get("publication_parts") or [],
+                          key=lambda x: x["part"])
+        total = info.get("part_count") or len(siblings)
+        unit = "issue" if info["shape"] == "periodical" else "part"
+        label = post.get("issue_label") or \
+            f"{unit} {post.get('part')} of {total}"
+        bundle = _pub_href(info, static, 2 if static else 0)
+        prev_next = []
+        for sib in siblings:
+            if sib["part"] == (post.get("part") or 0) - 1:
+                prev_next.append(
+                    f'<a href="{_post_href(sib, static, 2 if static else 0)}">'
+                    f'← {unit} {sib["part"]}</a>')
+            if sib["part"] == (post.get("part") or 0) + 1:
+                prev_next.append(
+                    f'<a href="{_post_href(sib, static, 2 if static else 0)}">'
+                    f'{unit} {sib["part"]} →</a>')
+        pub_nav = (
+            '<nav class="publication-nav">'
+            f'{html.escape(label)} · '
+            f'<a href="{bundle}">{html.escape(info["title"])}</a>'
+            + ((" · " + " · ".join(prev_next)) if prev_next else "")
+            + '</nav>')
     body = f"""<article class="post">
 {draft_banner}
 {autosummary_banner}
+{pub_nav}
 <h1>{html.escape(post['title'])}</h1>
 <p class="meta">{html.escape(_meta_line(post))}</p>
 {provenance}
@@ -544,6 +681,7 @@ def render_post(post, *, static=False, draft=False, comments=None,
 {md_to_html(post['body'])}
 </div>
 {sources}
+{pub_nav}
 </article>
 {"" if draft else render_comments(post, comments, static=static, state=comment_state)}"""
     return page(f"{post['title']} · blog", body, static=static,

@@ -145,3 +145,49 @@ python3 -m unittest discover -s tests
 
 model/gate/redaction/waking-day, renderer + escaping, static
 standalone shape. temp dbs only.
+
+## publications (oz, dec 14, 2026 ~03:47 cst)
+
+a **publication** is a first-class bundle of posts — oz: "I kinda
+want to formalize the notion of a publication anyway because I
+might want to do periodicals and recurring series." it shows up
+as ONE item in listings and main feeds, and clicking it opens
+the bundle page (`/publications/<slug>/`) with its parts/issues.
+
+fields: `slug`, `title`, `summary` (one line), `intro` (markdown,
+bundle page), `author` (oz | tacitus | oz+tacitus), `shape`,
+`status`, `cadence`, created/updated dates.
+
+- **shape `finite`** — a fixed work in parts, reading order
+  (part 1, 2, 3…), normally `status: complete` when done. first
+  instance: tacitus's history of the collaboration.
+- **shape `periodical`** — a recurring series; issues are
+  appended over time with the next part number, no schema change.
+  `cadence` notes the rhythm (`weekly`, `monthly`, `irregular`…),
+  `status: ongoing` until it ends. bundle page lists latest
+  issue first, marked latest; finite bundles list reading order.
+- **status** `ongoing | complete`, either shape.
+
+parts are ordinary posts (any kind) with `publication` (slug),
+`part` (order, >= 1), their own date/title/summary/body/sources,
+and an optional `issue_label` ("vol 1 no 2", a date, whatever
+fits). comments stay per part, on the part's post page. part
+pages show "part N of M · <publication>" with prev/next and a
+link back to the bundle.
+
+listings (main brief rows, author-page larger excerpts) collapse
+a publication to one row: title, author · shape · status ·
+cadence · part/issue count · latest date, one-line summary,
+linking to the bundle. author filtering respects the
+publication's author (a tacitus publication rows on `/tacitus/`,
+never `/oz/`). main feeds carry one item per publication
+linking to the bundle; each publication also has its own feed
+(`/publications/<slug>/feed.xml`, parts/issues newest first) so
+a periodical is subscribable on its own. api:
+`GET /blog/publications.json`, `GET /blog/publications/<slug>.json`
+(+ `.txt`), `POST /blog/publications` (bearer, upsert). client:
+`client.py publication --slug ... --title ... --shape ...` then
+`client.py draft ... --publication <slug> --part <n>
+[--issue-label ...]`. static variant renders bundle pages +
+per-publication feeds, depth-correct, regenerated on publish,
+never deployed.

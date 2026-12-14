@@ -40,6 +40,15 @@ api base: $BLOG_API or https://api.casuconsulto.click/blog
       author reply, approved immediately; replying to a held
       comment approves it. --body-file FILE also works.
   client.py comments-delete <id>  hard-delete thread (cleanup)
+  client.py publication --slug <slug> --title "..."       --shape finite|periodical [--status ongoing|complete]       [--cadence monthly] [--author tacitus]       [--summary "..."] [--intro-file intro.md]
+      create/update a publication (oz dec 14 2026: formal notion;
+      finite = fixed parts in reading order, periodical =
+      recurring series, issues appended over time). listings and
+      main feeds show ONE item per publication; bundle page at
+      /publications/<slug>/, own feed at .../feed.xml.
+  client.py draft ... --publication <slug> --part <n>       [--issue-label "vol 1 no 2"]
+      add a part/issue to a publication (append later for a
+      periodical: next --part number, no schema change).
 """
 
 import argparse
@@ -102,6 +111,9 @@ def main():
         p.add_argument("--original-date")
         p.add_argument("--source")
         p.add_argument("--slug")
+        p.add_argument("--publication")
+        p.add_argument("--part", type=int)
+        p.add_argument("--issue-label")
 
     p = sub.add_parser("publish")
     p.add_argument("slug")
@@ -110,6 +122,21 @@ def main():
     p.add_argument("--date")
 
     sub.add_parser("posts")
+
+    p = sub.add_parser("publication")
+    p.add_argument("--slug", required=True)
+    p.add_argument("--title", required=True)
+    p.add_argument("--shape", default="finite",
+                   choices=("finite", "periodical"))
+    p.add_argument("--status", default="ongoing",
+                   choices=("ongoing", "complete"))
+    p.add_argument("--cadence")
+    p.add_argument("--author", default="tacitus")
+    p.add_argument("--summary")
+    p.add_argument("--intro")
+    p.add_argument("--intro-file")
+
+    sub.add_parser("publications")
 
     p = sub.add_parser("comments")
     p.add_argument("slug")
@@ -163,6 +190,8 @@ def main():
             "summary": args.summary,
             "original_date": args.original_date,
             "source": args.source, "slug": args.slug,
+            "publication": args.publication, "part": args.part,
+            "issue_label": args.issue_label,
         }
         payload = {k: v for k, v in payload.items() if v is not None}
         out = call("POST", "/posts", payload, args.preview)
@@ -180,6 +209,29 @@ def main():
             result = static_export.export()
             print(f"static variant regenerated: {result['posts']} "
                   f"posts, {result['generated_at']}")
+    elif args.cmd == "publication":
+        intro = args.intro
+        if args.intro_file:
+            with open(args.intro_file) as fh:
+                intro = fh.read()
+        payload = {"slug": args.slug, "title": args.title,
+                   "shape": args.shape, "status": args.status,
+                   "cadence": args.cadence, "author": args.author,
+                   "summary": args.summary, "intro": intro}
+        payload = {k: v for k, v in payload.items() if v is not None}
+        out = call("POST", "/publications", payload, args.preview)
+        pub = out["publication"]
+        print(f"publication: {pub['slug']} ({pub['shape']}, "
+              f"{pub['status']}, {pub['part_count']} parts) "
+              f"{pub['url']}")
+    elif args.cmd == "publications":
+        out = call("GET", "/publications.json", preview=args.preview,
+                   auth=False)
+        for pub in out["publications"]:
+            print(f"{pub['slug']} ({pub['shape']}, {pub['status']}"
+                  f"{', ' + pub['cadence'] if pub['cadence'] else ''}"
+                  f", {pub['part_count']} parts, {pub['date']}) "
+                  f"{pub['title']}")
     elif args.cmd == "topics":
         path = "/topics.json" + (f"?date={args.date}"
                                  if args.date else "")

@@ -254,3 +254,41 @@ excerpts, with the full content on the actual post page."
   coauthored). nav carries both. static: `oz/index.html` +
   `autosummaries/index.html`, depth-correct relative links.
 - post pages unchanged: full content.
+
+## publications (oz, dec 14, 2026 ~03:47 cst)
+
+oz, verbatim substance: the history series should publish as its
+own publication within the blog — ONE item in listings, clicking
+opens a bundle of the parts — and "I kinda want to formalize the
+notion of a publication anyway because I might want to do
+periodicals and recurring series."
+
+formal model (implemented same night, api 1.3.0):
+
+- publication: slug, title, summary, intro (markdown), author,
+  shape (`finite` | `periodical`), status (`ongoing` |
+  `complete`), cadence (free text, periodicals), created/updated.
+- finite = fixed parts, reading order, complete when done.
+  periodical = recurring series, issues appended over time
+  (next part number; no schema change), cadence noted.
+- part/issue = ordinary post + `publication` slug + `part`
+  order + optional `issue_label`; own date, comments per part.
+- listings + main feeds: one item per publication (title,
+  author · shape · status · cadence · count · latest date,
+  summary) linking to `/publications/<slug>/`; parts never also
+  list separately. author pages filter by publication author.
+- bundle page: intro, parts with larger excerpts + word counts;
+  finite in reading order, periodical latest first marked latest
+  (tacitus's documented call). part pages: "part N of M ·
+  <publication>", prev/next, back to bundle.
+- per-publication feed `/publications/<slug>/feed.xml` (parts
+  newest first) — a periodical is subscribable alone.
+- api `publications.json` / `publications/<slug>.json|.txt` /
+  `POST publications` (upsert, bearer); client.py `publication`
+  + `draft --publication --part [--issue-label]`.
+- static variant: bundle pages + per-publication feeds,
+  depth-correct, regenerated on publish, never deployed.
+- first publication: tacitus's history of the collaboration
+  (finite, complete). periodical shape tested (ongoing, append
+  issue, listing count/latest update) before any periodical
+  exists, so the notion isn't painted into a corner.

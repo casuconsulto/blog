@@ -84,12 +84,30 @@ def export(api="https://api.casuconsulto.click/blog",
         write(os.path.join("posts", post["slug"], "index.html"),
               render.render_post(post, static=True,
                                  comments=comments))
+    try:
+        publications = json.loads(
+            fetch(api, "/publications.json"))["publications"]
+    except Exception:
+        publications = []
+    for pub in publications:
+        write(os.path.join("publications", pub["slug"],
+                           "index.html"),
+              render.render_publication(pub, pub["parts"],
+                                        static=True))
+        try:
+            write(os.path.join("publications", pub["slug"],
+                               "feed.xml"),
+                  fetch(api, f"/publications/{pub['slug']}/feed.xml"
+                        ).decode())
+        except Exception:
+            pass
     write("feed.xml", fetch(api, "/feed.xml").decode())
     write("atom.xml", fetch(api, "/atom.xml").decode())
     write("feed-all.xml", fetch(api, "/feed-all.xml").decode())
     write("atom-all.xml", fetch(api, "/atom-all.xml").decode())
     write("posts.json", json.dumps(
-        {"posts": posts, "generated_at": stamp,
+        {"posts": posts, "publications": publications,
+         "generated_at": stamp,
          "source_commit": source_commit(),
          "note": "static fallback snapshot — not the live blog"},
         ensure_ascii=False, indent=1))

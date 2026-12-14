@@ -182,3 +182,9 @@ a{color:var(--cyan-deep)}
    reading long posts, that's a bug wearing a costume. the static
    burst can stay, the shake goes. */
 body.vhs-flash .wrap{animation:none}
+
+/* publications (oz dec 14 2026): one listing row per bundle */
+.publication-nav{margin:.8rem 0;padding:.6rem .8rem;
+  border:1px solid var(--line, #444);border-radius:8px;
+  font-size:.92rem}
+.publication-parts{font-size:.88rem}

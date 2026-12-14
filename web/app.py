@@ -152,6 +152,21 @@ class Handler(BaseHTTPRequestHandler):
                         if path.endswith("feed.xml")
                         or path.endswith("feed-all.xml")
                         else "application/atom+xml; charset=utf-8")
+            m = re.fullmatch(
+                r"/publications/([a-z0-9-]+)/feed\.xml", path)
+            if m:
+                req = urllib.request.Request(
+                    API_BASE + f"/publications/{m.group(1)}/feed.xml")
+                with urllib.request.urlopen(req, timeout=8) as resp:
+                    return self._send(
+                        200, resp.read(),
+                        "application/rss+xml; charset=utf-8")
+            m = re.fullmatch(r"/publications/([a-z0-9-]+)/?", path)
+            if m:
+                info = api_get(
+                    f"/publications/{m.group(1)}.json")["publication"]
+                return self._page(200, render.render_publication(
+                    info, info["parts"]))
             m = re.fullmatch(r"/posts/([a-z0-9-]+)/?", path)
             if m:
                 post = api_get(f"/posts/{m.group(1)}.json")["post"]
