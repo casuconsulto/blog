@@ -44,8 +44,10 @@ endpoints (BASE=/blog):
   POST /blog/posts/<slug>/publish     publish (auth)
   POST /blog/topics                   record a topic pick (auth)
   PUT  /blog/topics/<id>              mark used/dropped (auth)
-  POST /blog/skip                     record "skip the daily" (auth)
-  DELETE /blog/skip/<date>            un-skip (auth)
+  POST /blog/skip                     retired for dailies (oz dec 14:
+                                      tacitus publishes autonomously,
+                                      no skip); kept for compatibility
+  DELETE /blog/skip/<date>            un-skip (auth, compat)
 
 env: BLOG_BASE, BLOG_PORT, BLOG_DB, BLOG_WRITE_TOKEN (env/config
 only, never repo/chat), BLOG_DEPLOY_TOKEN_FILE.
@@ -295,8 +297,11 @@ def manifest(conn):
                        "by oz; daily autosummaries are tacitus's own "
                        "blog within the blog, written in his voice "
                        "from his side of the work (oz, dec 14, 2026: "
-                       "'because you deserve a voice too'). drafts "
-                       "gated; nothing auto-publishes.",
+                       "'because you deserve a voice too'). dailies "
+                       "publish autonomously (oz does not pre-review "
+                       "or skip them; private information is the one "
+                       "hard boundary). intentional posts keep "
+                       "their gate.",
         "published_posts": count,
         "kinds": list(KINDS), "authors": list(AUTHORS),
         "endpoints": {

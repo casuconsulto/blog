@@ -9,8 +9,9 @@ api base: $BLOG_API or https://api.casuconsulto.click/blog
       oz said "blog: <topic>" in some chat -> record it for today's
       waking day. topics are oz's picks; the daily still runs.
   client.py skip [--date YYYY-MM-DD] [--reason ...]
-      oz explicitly said skip today's daily -> record it. the 05:00
-      generation checks this and stands down.
+      RETIRED for dailies (oz dec 14, 2026: tacitus publishes the
+      autosummary autonomously, oz does not skip or pre-review).
+      kept only for api compatibility; do not use in the daily flow.
   client.py unskip --date YYYY-MM-DD
   client.py draft --title ... --author tacitus --kind daily \
       --date YYYY-MM-DD --body-file post.md [--sources url,url] \
@@ -19,6 +20,8 @@ api base: $BLOG_API or https://api.casuconsulto.click/blog
       --summary is the main-view snippet (dailies list compactly
       there); the daily generation must always pass one.
   client.py publish <slug>     publish + regenerate static variant
+      (the daily flow: draft --summary ... then publish <slug>,
+      or create directly; ping oz after, with the live link)
   client.py import-archive --title ... --original-date YYYY-MM-DD \
       --source "where it came from" --body-file old.md
       old writing as an archive post (author oz, provenance kept,

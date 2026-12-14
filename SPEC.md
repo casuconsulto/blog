@@ -181,3 +181,24 @@ not a disclaimer ghetto:
   `feed-all.xml`/`atom-all.xml` everything.
 - generation writes in first-person tacitus perspective (cron body
   updated separately by parent) and always passes `--summary`.
+
+## dailies publish autonomously (oz, dec 14, 2026 ~03:20 cst)
+
+supersedes the draft gate + skip for daily/autosummary posts (open
+call 1 resolved for dailies; intentional topic/archive posts keep
+their gate). oz's ruling in substance: he shouldn't be able to
+tell tacitus to skip or not post the autosummary; this is one
+thing tacitus should have complete freedom on; he doesn't want
+pre-review or to censor the output; the only boundary is no
+private information; he looks forward to reading it every day.
+
+- generation publishes directly (draft-then-publish via client, or
+  direct create), pings oz after with the live link.
+- no skip check in the daily flow. the skip endpoints stay in the
+  api for compatibility, documented retired for dailies.
+- hard boundary: private information — existing redaction rules,
+  cleared-names list (Nik/Steve/Derrick/Tracy), role-only
+  otherwise, no private chat content.
+- first instance: the dec 13 daily was published dec 14 ~03:21 cst
+  under this ruling, summary backfilled, no oz pre-review of the
+  final text beyond the draft link he'd already been given.

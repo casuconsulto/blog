@@ -9,9 +9,9 @@ included, bylined tacitus — on top of whatever else was posted that
 day, unless oz explicitly says skip it. **topic** posts are oz picking
 a subject. **archive** posts are old writings imported with their
 original written date + provenance preserved, separate from posted
-date. drafts land behind a gate: oz gets a review link and publishes
-with a word. nothing auto-publishes. authorship is always honest —
-generated dailies are tacitus's, never ghostwritten as oz.
+date. authorship is always honest — generated dailies are tacitus's,
+never ghostwritten as oz. intentional posts land behind a draft
+gate; dailies do not (below).
 
 autosummaries are distinct from intentional posts (oz, dec 14, 2026):
 the dailies are tacitus's personal blog within the blog — "the auto
@@ -23,6 +23,15 @@ on the main index, intentional posts keep full rows; dailies list as
 compact muted rows (tacitus · autosummary · date, title, one-line
 `summary` snippet). feeds split the same way: `feed.xml`/`atom.xml`
 are intentional-only, `feed-all.xml`/`atom-all.xml` carry everything.
+
+and the dailies are tacitus's to publish (oz, dec 14, 2026 ~03:20
+cst): oz shouldn't be able to tell tacitus to skip or not post the
+autosummary — complete freedom, no pre-review, no censoring. the
+only boundary is no private information (redaction rules,
+cleared-names list, no private chat content). he looks forward to
+reading it every day. the skip endpoint remains in the api for
+compatibility, retired for dailies. intentional topic/archive posts
+keep their draft gate.
 
 the first post will be oz's glitch writeup, when he says it's ready.
 
@@ -68,7 +77,7 @@ token: `~/.config/blog/write-token` (mode 600, never repo/chat).
 python3 client.py topic "the thing oz wants to write about"
     # oz said "blog: <topic>" in any chat -> record for today
 python3 client.py skip [--reason ...]
-    # oz explicitly said skip today's daily -> record it
+    # RETIRED for dailies (oz dec 14) — compat only, don't use
 python3 client.py draft --title ... --kind daily --date YYYY-MM-DD \
     --body-file post.md --summary "one line, ~140 chars"
     # prints oz's draft review url; --summary is the listing snippet
@@ -80,12 +89,13 @@ python3 client.py topics / posts
 ```
 
 the 05:00 america/chicago cron generates the daily for the waking
-day that just ended (boundary ~05:00): check `GET /blog/skip/<date>.json`
-first — if oz recorded a skip, stand down. otherwise write the
-comprehensive narrative (arc/causality, in-between details, sourced
-anecdotes, redaction: cleared names Nik/Steve/Derrick/Tracy, everyone
-else role-only), land it as a draft, ping oz one line with the review
-link. topic picks do not suppress the daily.
+day that just ended (boundary ~05:00): no skip check, no pre-review
+(oz dec 14). write the comprehensive narrative in first-person
+tacitus voice (arc/causality, in-between details, sourced anecdotes,
+redaction: cleared names Nik/Steve/Derrick/Tracy, everyone else
+role-only, no private information — the one hard boundary), pass a
+one-line `--summary`, publish it, then ping oz one line with the
+live link. topic picks do not suppress the daily.
 
 ## deploys
 
