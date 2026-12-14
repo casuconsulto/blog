@@ -34,10 +34,16 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def fetch(api, path):
-    req = urllib.request.Request(api + path,
-                                 headers={"Accept": "application/json"})
-    with urllib.request.urlopen(req, timeout=15) as resp:
-        return resp.read()
+    # curl transport: vm egress proxy truncates large urllib
+    # responses mid-body (dec 14 2026, posts.json outgrew it).
+    proc = subprocess.run(
+        ["curl", "-sS", "--max-time", "30",
+         "-H", "Accept: application/json", api + path],
+        capture_output=True, timeout=40)
+    if proc.returncode != 0:
+        raise RuntimeError(
+            f"fetch {path}: {proc.stderr.decode(errors='replace')}")
+    return proc.stdout
 
 
 def source_commit():

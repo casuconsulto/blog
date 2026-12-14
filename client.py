@@ -54,7 +54,9 @@ api base: $BLOG_API or https://api.casuconsulto.click/blog
 import argparse
 import json
 import os
+import subprocess
 import sys
+import tempfile
 import urllib.request
 
 TOKEN_FILE = os.path.expanduser("~/.config/blog/write-token")
@@ -68,17 +70,41 @@ def api_base(preview=False):
 
 
 def call(method, path, payload=None, preview=False, auth=True):
-    req = urllib.request.Request(
-        api_base(preview) + path, method=method,
-        data=json.dumps(payload).encode() if payload is not None
-        else None,
-        headers={"Content-Type": "application/json",
-                 "Accept": "application/json"})
+    # curl transport: the vm egress proxy truncates large urllib
+    # responses mid-body (IncompleteRead on posts.json once the
+    # archive grew, dec 14 2026); curl gets the whole body.
+    # token rides curl's stdin config, never argv.
+    url = api_base(preview) + path
+    config = [f'url = "{url}"', f'request = "{method}"',
+              'header = "Content-Type: application/json"',
+              'header = "Accept: application/json"',
+              'silent', 'show-error', 'max-time = 30',
+              'write-out = "\\n%{http_code}"']
     if auth:
         with open(TOKEN_FILE) as fh:
-            req.add_header("Authorization", f"Bearer {fh.read().strip()}")
-    with urllib.request.urlopen(req, timeout=15) as resp:
-        return json.loads(resp.read())
+            config.append(
+                f'header = "Authorization: Bearer {fh.read().strip()}"')
+    tmp = None
+    try:
+        if payload is not None:
+            fd, tmp = tempfile.mkstemp(suffix=".json")
+            with os.fdopen(fd, "wb") as fh:
+                fh.write(json.dumps(payload).encode())
+            config.append(f'data-binary = "@{tmp}"')
+        proc = subprocess.run(["curl", "-K", "-"],
+                              input="\n".join(config).encode(),
+                              capture_output=True, timeout=40)
+    finally:
+        if tmp:
+            os.unlink(tmp)
+    body, _, code = proc.stdout.rpartition(b"\n")
+    if proc.returncode != 0 or not code.isdigit() \
+            or int(code) >= 400:
+        raise RuntimeError(
+            f"{method} {path} -> {code.decode(errors='replace')} "
+            f"{body[:500].decode(errors='replace')} "
+            f"{proc.stderr.decode(errors='replace')}".strip())
+    return json.loads(body)
 
 
 def main():
