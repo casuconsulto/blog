@@ -117,6 +117,19 @@ class RenderTests(unittest.TestCase):
         self.assertIn("<li>one</li>", html_text)
         self.assertNotIn("<script>alert", html_text)
 
+    def test_footnotes_extracted_to_bottom_list(self):
+        html_text = render.md_to_html(
+            "suno[^suno] and bytebeat[^bytebeat].\n\n"
+            "[^bytebeat]: tiny formulas as audio.\n\n"
+            "[^suno]: an ai music generator.")
+        self.assertIn('id="fnref-suno"', html_text)
+        self.assertIn('href="#fn-suno"', html_text)
+        self.assertIn('<section class="footnotes">', html_text)
+        # numbered by first reference, not definition order
+        self.assertLess(html_text.index('id="fn-suno"'),
+                        html_text.index('id="fn-bytebeat"'))
+        self.assertNotIn("[^suno]", html_text)
+
     def test_index_and_post_pages(self):
         index = render.render_index([self.POST])
         self.assertIn("a day", index)

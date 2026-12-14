@@ -24,8 +24,20 @@ with open(os.path.join(_HERE, "boot-snippet.html")) as _fh:
     BOOT_SNIPPET = _fh.read()
 
 
-def _inline(text):
+def _inline(text, footnotes=None):
     text = html.escape(text)
+    if footnotes:
+        def _fn_ref(m):
+            fid = m.group(1)
+            if fid not in footnotes["defs"]:
+                return m.group(0)
+            if fid not in footnotes["order"]:
+                footnotes["order"].append(fid)
+            n = footnotes["order"].index(fid) + 1
+            return (f'<sup class="footnote-ref" id="fnref-{fid}">'
+                    f'<a href="#fn-{fid}" aria-label="footnote {n}">'
+                    f'{n}</a></sup>')
+        text = re.sub(r"\[\^([A-Za-z0-9_-]+)\]", _fn_ref, text)
     text = re.sub(r"`([^`]+)`", r"<code>\1</code>", text)
     text = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", text)
     text = re.sub(r"(?<!\*)\*([^*\n]+)\*(?!\*)", r"<em>\1</em>", text)
@@ -35,19 +47,30 @@ def _inline(text):
 
 
 def md_to_html(md):
+    # footnote definitions: [^id]: text (single-line, anywhere)
+    fn_defs = {}
+    kept = []
+    for line in md.splitlines():
+        m = re.match(r"^\[\^([A-Za-z0-9_-]+)\]:\s*(.+)$", line.strip())
+        if m:
+            fn_defs[m.group(1)] = m.group(2)
+        else:
+            kept.append(line)
+    md = "\n".join(kept)
+    footnotes = {"defs": fn_defs, "order": []}
     out, para, items, quote, code = [], [], [], [], []
 
     def flush():
         if para:
-            out.append("<p>" + _inline(" ".join(para)) + "</p>")
+            out.append("<p>" + _inline(" ".join(para), footnotes) + "</p>")
             para.clear()
         if items:
             out.append("<ul>" + "".join(
-                f"<li>{_inline(i)}</li>" for i in items) + "</ul>")
+                f"<li>{_inline(i, footnotes)}</li>" for i in items) + "</ul>")
             items.clear()
         if quote:
             out.append("<blockquote><p>" +
-                       _inline(" ".join(quote)) + "</p></blockquote>")
+                       _inline(" ".join(quote), footnotes) + "</p></blockquote>")
             quote.clear()
 
     for line in md.splitlines():
@@ -68,13 +91,13 @@ def md_to_html(md):
             out.append("<hr>")
         elif stripped.startswith("### "):
             flush()
-            out.append(f"<h3>{_inline(stripped[4:])}</h3>")
+            out.append(f"<h3>{_inline(stripped[4:], footnotes)}</h3>")
         elif stripped.startswith("## "):
             flush()
-            out.append(f"<h2>{_inline(stripped[3:])}</h2>")
+            out.append(f"<h2>{_inline(stripped[3:], footnotes)}</h2>")
         elif stripped.startswith("# "):
             flush()
-            out.append(f"<h2>{_inline(stripped[2:])}</h2>")
+            out.append(f"<h2>{_inline(stripped[2:], footnotes)}</h2>")
         elif stripped.startswith(("- ", "* ")):
             if para or quote:
                 flush()
@@ -91,11 +114,23 @@ def md_to_html(md):
     if code:
         out.append("<pre><code>" +
                    html.escape("\n".join(code[1:])) + "</code></pre>")
+    if footnotes["order"]:
+        lis = []
+        for fid in footnotes["order"]:
+            lis.append(
+                f'<li id="fn-{fid}"><p>'
+                f'{_inline(fn_defs[fid])} '
+                f'<a class="footnote-backref" href="#fnref-{fid}" '
+                f'aria-label="back to reference">↩</a></p></li>')
+        out.append('<section class="footnotes"><hr><ol>'
+                   + "".join(lis) + "</ol></section>")
     return "\n".join(out)
 
 
 def excerpt(body, limit=280):
-    text = re.sub(r"[#>*`_]", "", body)
+    text = re.sub(r"^\[\^[^\]]+\]:.*$", "", body, flags=re.M)
+    text = re.sub(r"\[\^[^\]]+\]", "", text)
+    text = re.sub(r"[#>*`_]", "", text)
     text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", text)
     text = " ".join(text.split())
     return text[:limit] + ("…" if len(text) > limit else "")
