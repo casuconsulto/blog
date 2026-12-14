@@ -28,6 +28,18 @@ api base: $BLOG_API or https://api.casuconsulto.click/blog
       posted date = today unless --date). lands as draft.
   client.py topics [--date ...]   the queue
   client.py posts                 published list
+  client.py comments <slug>       approved comments on a post
+  client.py comments-queue [--kind daily|intentional]
+                           [--status held|approved|declined]
+      moderation queue (default: held). tacitus sweeps
+      --kind daily twice daily, autonomously; --kind intentional
+      is oz's queue.
+  client.py comments-approve <id>
+  client.py comments-decline <id>
+  client.py comments-reply <id> --as tacitus|oz --body "..."
+      author reply, approved immediately; replying to a held
+      comment approves it. --body-file FILE also works.
+  client.py comments-delete <id>  hard-delete thread (cleanup)
 """
 
 import argparse
@@ -98,6 +110,28 @@ def main():
     p.add_argument("--date")
 
     sub.add_parser("posts")
+
+    p = sub.add_parser("comments")
+    p.add_argument("slug")
+
+    p = sub.add_parser("comments-queue")
+    p.add_argument("--kind", choices=("daily", "intentional",
+                                       "topic", "archive"))
+    p.add_argument("--status", default="held",
+                   choices=("held", "approved", "declined"))
+
+    for name in ("comments-approve", "comments-decline",
+                 "comments-delete"):
+        p = sub.add_parser(name)
+        p.add_argument("id", type=int)
+
+    p = sub.add_parser("comments-reply")
+    p.add_argument("id", type=int)
+    p.add_argument("--as", dest="author_kind", required=True,
+                   choices=("tacitus", "oz"))
+    p.add_argument("--body")
+    p.add_argument("--body-file")
+
     args = ap.parse_args()
 
     if args.cmd == "topic":
@@ -156,6 +190,57 @@ def main():
                       auth=False)["posts"]:
             print(f"{p['date']} {p['slug']} ({p['author']}, "
                   f"{p['kind']})")
+    elif args.cmd == "comments":
+        out = call("GET", f"/posts/{args.slug}/comments.json",
+                   preview=args.preview, auth=False)
+        if not out["comments"]:
+            print("no approved comments")
+        for c in out["comments"]:
+            indent = "  " if c["parent_id"] else ""
+            print(f"{indent}#{c['id']} {c['author_name']} "
+                  f"({c['author_kind']}) {c['created_at']}")
+            for line in c["body"].splitlines():
+                print(f"{indent}  {line}")
+    elif args.cmd == "comments-queue":
+        path = f"/comments/queue.json?status={args.status}"
+        if args.kind:
+            path += f"&kind={args.kind}"
+        out = call("GET", path, preview=args.preview)
+        if not out["comments"]:
+            print(f"queue empty ({args.status}"
+                  f"{', ' + args.kind if args.kind else ''})")
+        for c in out["comments"]:
+            print(f"#{c['id']} [{c['status']}] "
+                  f"{c['post_slug']} ({c['post_kind']}) "
+                  f"{c['author_name']} ({c['author_kind']}) "
+                  f"{c['created_at']}"
+                  f"{' reply-to #' + str(c['parent_id']) if c['parent_id'] else ''}")
+            for line in c["body"].splitlines():
+                print(f"  {line}")
+    elif args.cmd in ("comments-approve", "comments-decline"):
+        action = args.cmd.split("-")[1]
+        out = call("POST", f"/comments/{args.id}/{action}", {},
+                   args.preview)
+        c = out["comment"]
+        print(f"comment #{c['id']} {c['status']} "
+              f"on {c['post_slug']}")
+    elif args.cmd == "comments-reply":
+        body = args.body
+        if args.body_file:
+            with open(args.body_file) as fh:
+                body = fh.read()
+        if not body:
+            ap.error("comments-reply needs --body or --body-file")
+        out = call("POST", f"/comments/{args.id}/reply",
+                   {"author_kind": args.author_kind, "body": body},
+                   args.preview)
+        c = out["comment"]
+        print(f"reply #{c['id']} as {c['author_kind']} "
+              f"on {c['post_slug']} (parent #{c['parent_id']})")
+    elif args.cmd == "comments-delete":
+        out = call("DELETE", f"/comments/{args.id}",
+                   preview=args.preview)
+        print(f"deleted {out['deleted']} comment(s)")
 
 
 if __name__ == "__main__":

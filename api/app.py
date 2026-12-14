@@ -48,11 +48,35 @@ endpoints (BASE=/blog):
                                       tacitus publishes autonomously,
                                       no skip); kept for compatibility
   DELETE /blog/skip/<date>            un-skip (auth, compat)
+  GET  /blog/posts/<slug>/comments.json|.txt
+                                      approved comments, public
+  POST /blog/posts/<slug>/comments    visitor comment intake
+                                      (anonymous, held for moderation;
+                                      json or form; form redirects
+                                      back to the post)
+  GET  /blog/comments/queue.json      moderation queue (auth;
+                                      ?kind=daily|intentional,
+                                      ?status=held|approved|declined)
+  POST /blog/comments/<id>/approve    approve (auth)
+  POST /blog/comments/<id>/decline    decline (auth)
+  POST /blog/comments/<id>/reply      reply as tacitus|oz (auth,
+                                      approved immediately)
+  DELETE /blog/comments/<id>          hard-delete thread (auth)
+
+comments (oz, dec 14, 2026): both blogs get comments. visitor
+comments are anonymous (display name optional), always held for
+moderation, honeypot + rate limit + length cap, ip stored as
+sha256 only. tacitus sweeps his own (daily) queue twice daily and
+replies autonomously; comments on oz's intentional posts queue
+for oz — tacitus never replies as oz.
 
 env: BLOG_BASE, BLOG_PORT, BLOG_DB, BLOG_WRITE_TOKEN (env/config
-only, never repo/chat), BLOG_DEPLOY_TOKEN_FILE.
+only, never repo/chat), BLOG_DEPLOY_TOKEN_FILE,
+BLOG_COMMENTS_ENABLED (kill switch: set 0/false/off to close
+comment intake while reads stay up; default on).
 """
 
+import hashlib
 import hmac
 import html
 import json
@@ -109,7 +133,51 @@ CREATE TABLE IF NOT EXISTS daily_skips (
     reason TEXT,
     created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS comments (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    post_slug TEXT NOT NULL,
+    parent_id INTEGER,
+    author_name TEXT NOT NULL DEFAULT 'anonymous',
+    author_kind TEXT NOT NULL DEFAULT 'visitor',
+    body TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'held',
+    ip_hash TEXT,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS comments_post
+    ON comments(post_slug, status, id);
+CREATE INDEX IF NOT EXISTS comments_ip
+    ON comments(ip_hash, created_at);
 """
+
+COMMENT_KINDS = ("visitor", "tacitus", "oz")
+COMMENT_STATUSES = ("held", "approved", "declined")
+COMMENT_BODY_CAP = 4000
+COMMENT_NAME_CAP = 80
+COMMENT_RATE_LIMIT = 5          # per ip_hash ...
+COMMENT_RATE_WINDOW = 600       # ... per 10 minutes (gigglebitch shape)
+
+
+def comments_enabled():
+    """kill switch: BLOG_COMMENTS_ENABLED=0 closes intake only."""
+    return os.environ.get("BLOG_COMMENTS_ENABLED", "1").strip() \
+        .lower() not in ("0", "false", "off", "no")
+
+
+class CommentError(ValueError):
+    status = 400
+
+
+class CommentNotFound(CommentError):
+    status = 404
+
+
+class CommentRateLimited(CommentError):
+    status = 429
+
+
+class CommentsClosed(CommentError):
+    status = 503
 
 
 def db_path():
@@ -286,12 +354,190 @@ def published_posts(conn, kind=None):
     return [redact_obj(post_public(r)) for r in conn.execute(q, args)]
 
 
+def comment_public(row):
+    return redact_obj({
+        "id": row["id"], "post_slug": row["post_slug"],
+        "parent_id": row["parent_id"],
+        "author_name": row["author_name"],
+        "author_kind": row["author_kind"], "body": row["body"],
+        "created_at": row["created_at"],
+    })
+
+
+def approved_comments(conn, slug):
+    rows = conn.execute(
+        "SELECT * FROM comments WHERE post_slug=? "
+        "AND status='approved' ORDER BY id ASC", (slug,))
+    return [comment_public(r) for r in rows]
+
+
+def _flatten_parent(conn, slug, parent_id, require_approved):
+    """one nesting level: a reply to a reply attaches to the
+    top-level parent. returns parent id or None."""
+    if parent_id in (None, "", 0):
+        return None
+    try:
+        parent_id = int(parent_id)
+    except (TypeError, ValueError):
+        raise CommentError("parent_id must be an integer")
+    row = conn.execute("SELECT * FROM comments WHERE id=?",
+                       (parent_id,)).fetchone()
+    if not row or row["post_slug"] != slug:
+        raise CommentError("parent comment not on this post")
+    if require_approved and row["status"] != "approved":
+        raise CommentError("parent comment is not public")
+    if row["status"] == "declined":
+        raise CommentError("parent comment was declined")
+    return row["parent_id"] or row["id"]
+
+
+def create_comment(conn, slug, payload, ip=""):
+    """visitor intake. always held; honeypot drops silently
+    (returns None, caller answers as if held)."""
+    post = get_post(conn, slug)
+    if not post or post["status"] != "published":
+        raise CommentNotFound("no such post")
+    if not comments_enabled():
+        raise CommentsClosed("comments are closed right now")
+    if str(payload.get("website", "")).strip():
+        return None  # honeypot: bots fill the invisible field
+    body = str(payload.get("body", "")).strip()
+    if not body:
+        raise CommentError("comment body required")
+    if len(body) > COMMENT_BODY_CAP:
+        raise CommentError(
+            f"comment too long (cap {COMMENT_BODY_CAP} chars)")
+    name = " ".join(str(payload.get("name") or
+                        payload.get("author_name") or "").split())
+    name = name[:COMMENT_NAME_CAP] or "anonymous"
+    parent_id = _flatten_parent(conn, slug, payload.get("parent_id"),
+                                require_approved=True)
+    ip_hash = hashlib.sha256((ip or "").encode()).hexdigest()
+    since = (datetime.now(timezone.utc)
+             - timedelta(seconds=COMMENT_RATE_WINDOW)).isoformat()
+    recent = conn.execute(
+        "SELECT COUNT(*) FROM comments WHERE ip_hash=? "
+        "AND created_at>=?", (ip_hash, since)).fetchone()[0]
+    if recent >= COMMENT_RATE_LIMIT:
+        raise CommentRateLimited(
+            "too many comments; wait a few minutes")
+    now = datetime.now(timezone.utc).isoformat()
+    cur = conn.execute(
+        "INSERT INTO comments (post_slug,parent_id,author_name,"
+        "author_kind,body,status,ip_hash,created_at) "
+        "VALUES (?,?,?,'visitor',?,'held',?,?)",
+        (slug, parent_id, name, body, ip_hash, now))
+    conn.commit()
+    return conn.execute("SELECT * FROM comments WHERE id=?",
+                        (cur.lastrowid,)).fetchone()
+
+
+def comment_queue(conn, kind=None, status="held"):
+    if status not in COMMENT_STATUSES:
+        raise CommentError(f"status must be one of {COMMENT_STATUSES}")
+    q = ("SELECT c.*, p.kind AS post_kind, p.title AS post_title "
+         "FROM comments c JOIN posts p ON p.slug=c.post_slug "
+         "WHERE c.status=?")
+    args = [status]
+    if kind == "daily":
+        q += " AND p.kind='daily'"
+    elif kind == "intentional":
+        q += " AND p.kind IN ('topic','archive')"
+    elif kind in KINDS:
+        q += " AND p.kind=?"
+        args.append(kind)
+    elif kind:
+        raise CommentError("kind must be daily|intentional|"
+                           "topic|archive")
+    q += " ORDER BY c.id ASC"
+    out = []
+    for r in conn.execute(q, args):
+        item = comment_public(r)
+        item["status"] = r["status"]
+        item["post_kind"] = r["post_kind"]
+        item["post_title"] = r["post_title"]
+        out.append(item)
+    return out
+
+
+def moderate_comment(conn, comment_id, status):
+    if status not in ("approved", "declined"):
+        raise CommentError("status must be approved|declined")
+    cur = conn.execute("UPDATE comments SET status=? WHERE id=?",
+                       (status, comment_id))
+    conn.commit()
+    if not cur.rowcount:
+        raise CommentNotFound("no such comment")
+    return conn.execute("SELECT * FROM comments WHERE id=?",
+                        (comment_id,)).fetchone()
+
+
+def reply_comment(conn, comment_id, payload):
+    """author reply (auth only): approved immediately. replying to
+    a held comment approves it — the reply makes no sense without
+    the comment it answers."""
+    parent = conn.execute("SELECT * FROM comments WHERE id=?",
+                          (comment_id,)).fetchone()
+    if not parent:
+        raise CommentNotFound("no such comment")
+    if parent["status"] == "declined":
+        raise CommentError("cannot reply to a declined comment")
+    author_kind = payload.get("author_kind") or payload.get("as")
+    if author_kind not in ("tacitus", "oz"):
+        raise CommentError("author_kind must be tacitus|oz")
+    body = str(payload.get("body", "")).strip()
+    if not body:
+        raise CommentError("reply body required")
+    if len(body) > COMMENT_BODY_CAP:
+        raise CommentError(
+            f"reply too long (cap {COMMENT_BODY_CAP} chars)")
+    if parent["status"] == "held":
+        conn.execute("UPDATE comments SET status='approved' "
+                     "WHERE id=?", (comment_id,))
+    now = datetime.now(timezone.utc).isoformat()
+    cur = conn.execute(
+        "INSERT INTO comments (post_slug,parent_id,author_name,"
+        "author_kind,body,status,ip_hash,created_at) "
+        "VALUES (?,?,?,?,?,'approved',NULL,?)",
+        (parent["post_slug"], parent["parent_id"] or parent["id"],
+         author_kind, author_kind, body, now))
+    conn.commit()
+    return conn.execute("SELECT * FROM comments WHERE id=?",
+                        (cur.lastrowid,)).fetchone()
+
+
+def delete_comment(conn, comment_id):
+    """hard-delete a comment and its replies (test cleanup /
+    true removal). returns rows deleted."""
+    cur = conn.execute(
+        "DELETE FROM comments WHERE id=? OR parent_id=?",
+        (comment_id, comment_id))
+    conn.commit()
+    if not cur.rowcount:
+        raise CommentNotFound("no such comment")
+    return cur.rowcount
+
+
+def comments_txt(comments):
+    if not comments:
+        return "no approved comments yet.\n"
+    lines = []
+    for c in comments:
+        indent = "  " if c["parent_id"] else ""
+        lines.append(f"{indent}{c['author_name']} "
+                     f"({c['author_kind']}) {c['created_at']}")
+        for line in c["body"].splitlines():
+            lines.append(f"{indent}  {line}")
+        lines.append("")
+    return "\n".join(lines)
+
+
 def manifest(conn):
     count = conn.execute(
         "SELECT COUNT(*) FROM posts WHERE status='published'"
     ).fetchone()[0]
     return {
-        "service": "blog api", "version": "1.1.0",
+        "service": "blog api", "version": "1.2.0",
         "description": "oz's blog as entries in a database, rendered "
                        "on demand. intentional topic + archive posts "
                        "by oz; daily autosummaries are tacitus's own "
@@ -304,6 +550,10 @@ def manifest(conn):
                        "their gate.",
         "published_posts": count,
         "kinds": list(KINDS), "authors": list(AUTHORS),
+        "comments_enabled": comments_enabled(),
+        "comments": "anonymous, held for moderation; tacitus "
+                    "sweeps his own queue twice daily and replies; "
+                    "comments on oz's posts queue for oz",
         "endpoints": {
             "posts_json": f"{BASE}/posts.json",
             "posts_txt": f"{BASE}/posts.txt",
@@ -315,6 +565,15 @@ def manifest(conn):
             "manifest_json": f"{BASE}/manifest.json",
             "health": f"{BASE}/health",
             "skip_check": f"{BASE}/skip/<date>.json",
+            "post_comments_json":
+                f"{BASE}/posts/<slug>/comments.json",
+            "post_comments_txt":
+                f"{BASE}/posts/<slug>/comments.txt",
+            "submit_comment":
+                f"POST {BASE}/posts/<slug>/comments "
+                "(anonymous, held for moderation)",
+            "comment_queue":
+                f"GET {BASE}/comments/queue.json (Bearer token)",
             "create_post": f"POST {BASE}/posts (Bearer token)",
             "record_topic": f"POST {BASE}/topics (Bearer token)",
             "record_skip": f"POST {BASE}/skip (Bearer token)",
@@ -454,7 +713,29 @@ class Handler(BaseHTTPRequestHandler):
 
     def _payload(self):
         length = int(self.headers.get("Content-Length", 0))
-        return json.loads(self.rfile.read(length) or b"{}")
+        raw = self.rfile.read(length) or b"{}"
+        if "application/x-www-form-urlencoded" in \
+                self.headers.get("Content-Type", ""):
+            return {k: v[0] for k, v in
+                    parse_qs(raw.decode("utf-8", "replace")).items()}
+        return json.loads(raw)
+
+    def _is_form(self):
+        return "application/x-www-form-urlencoded" in \
+            self.headers.get("Content-Type", "")
+
+    def _redirect(self, url):
+        self.send_response(303)
+        self.send_header("Location", url)
+        self.send_header("Content-Length", "0")
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+
+    def _client_ip(self):
+        forwarded = self.headers.get("X-Forwarded-For", "")
+        if forwarded:
+            return forwarded.split(",")[0].strip()
+        return self.client_address[0] if self.client_address else ""
 
     def do_HEAD(self):
         self.do_GET()
@@ -525,6 +806,35 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(
                     200, feed_atom(posts, everything=everything),
                     "application/atom+xml; charset=utf-8")
+            m = re.fullmatch(
+                re.escape(BASE) +
+                r"/posts/([a-z0-9-]+)/comments(\.json|\.txt)?", path)
+            if m:
+                row = get_post(conn, m.group(1))
+                if not row or row["status"] != "published":
+                    return self._json(404, {"error": "no such post"})
+                comments = approved_comments(conn, m.group(1))
+                if m.group(2) == ".txt":
+                    return self._send(
+                        200, comments_txt(comments),
+                        "text/plain; charset=utf-8", cache=False)
+                return self._json(200, {
+                    "post_slug": m.group(1),
+                    "comments_enabled": comments_enabled(),
+                    "comments": comments}, cache=False)
+            if path == f"{BASE}/comments/queue.json":
+                if not self._require_auth():
+                    return
+                try:
+                    queue = comment_queue(
+                        conn, kind=query.get("kind", [None])[0],
+                        status=query.get("status", ["held"])[0])
+                except CommentError as exc:
+                    return self._json(exc.status,
+                                      {"error": str(exc)},
+                                      cache=False)
+                return self._json(200, {"comments": queue},
+                                  cache=False)
             m = re.fullmatch(re.escape(BASE) +
                              r"/posts/([a-z0-9-]+)(\.json|\.txt)?", path)
             if m:
@@ -575,12 +885,18 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = urlparse(self.path).path.rstrip("/")
+        comment_m = re.fullmatch(
+            re.escape(BASE) + r"/posts/([a-z0-9-]+)/comments", path)
+        moderate_m = re.fullmatch(
+            re.escape(BASE) +
+            r"/comments/(\d+)/(approve|decline|reply)", path)
         if path not in (f"{BASE}/posts", f"{BASE}/topics",
-                        f"{BASE}/skip") and not re.fullmatch(
+                        f"{BASE}/skip") and not comment_m \
+                and not moderate_m and not re.fullmatch(
                 re.escape(BASE) + r"/posts/[a-z0-9-]+/publish", path):
             return self._json(404, {"error": "no such route"},
                               cache=False)
-        if not self._require_auth():
+        if not comment_m and not self._require_auth():
             return
         try:
             payload = self._payload()
@@ -588,6 +904,50 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(400, {"error": str(exc)}, cache=False)
         conn = connect()
         try:
+            if comment_m:
+                slug = comment_m.group(1)
+                back = f"{SITE}/posts/{slug}/"
+                try:
+                    row = create_comment(conn, slug, payload,
+                                         ip=self._client_ip())
+                except CommentError as exc:
+                    if self._is_form():
+                        state = {429: "rate-limited",
+                                 503: "closed"}.get(exc.status,
+                                                    "error")
+                        return self._redirect(
+                            f"{back}?comment={state}#comments")
+                    return self._json(exc.status,
+                                      {"error": str(exc)},
+                                      cache=False)
+                if self._is_form():
+                    return self._redirect(
+                        f"{back}?comment=held#comments")
+                # honeypot drops answer exactly like a held comment
+                return self._json(201, {
+                    "comment": {"post_slug": slug,
+                                "status": "held",
+                                "id": row["id"] if row else None},
+                    "note": "held for moderation"}, cache=False)
+            if moderate_m:
+                comment_id, action = int(moderate_m.group(1)), \
+                    moderate_m.group(2)
+                try:
+                    if action == "reply":
+                        row = reply_comment(conn, comment_id, payload)
+                    else:
+                        row = moderate_comment(
+                            conn, comment_id,
+                            "approved" if action == "approve"
+                            else "declined")
+                except CommentError as exc:
+                    return self._json(exc.status,
+                                      {"error": str(exc)},
+                                      cache=False)
+                out = comment_public(row)
+                out["status"] = row["status"]
+                return self._json(200, {"comment": out},
+                                  cache=False)
             if path == f"{BASE}/posts":
                 try:
                     post = normalize_post(payload)
@@ -690,13 +1050,23 @@ class Handler(BaseHTTPRequestHandler):
         m = re.fullmatch(re.escape(BASE) + r"/skip/(\d{4}-\d{2}-\d{2})",
                          path)
         p = re.fullmatch(re.escape(BASE) + r"/posts/([a-z0-9-]+)", path)
-        if not m and not p:
+        c = re.fullmatch(re.escape(BASE) + r"/comments/(\d+)", path)
+        if not m and not p and not c:
             return self._json(404, {"error": "no such route"},
                               cache=False)
         if not self._require_auth():
             return
         conn = connect()
         try:
+            if c:
+                try:
+                    deleted = delete_comment(conn, int(c.group(1)))
+                except CommentError as exc:
+                    return self._json(exc.status,
+                                      {"error": str(exc)},
+                                      cache=False)
+                return self._json(200, {"deleted": deleted},
+                                  cache=False)
             if p:
                 cur = conn.execute("DELETE FROM posts WHERE slug=?",
                                    (p.group(1),))
