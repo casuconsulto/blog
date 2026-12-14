@@ -65,17 +65,18 @@ def export(api="https://api.casuconsulto.click/blog",
             fh.write(text.replace("__GENERATED_AT__", stamp))
 
     write("index.html", render.render_index(posts, static=True))
+    # tacitus's corner; renderer handles depth-relative links.
+    # live canonical is /tacitus/ with /autosummaries/ as alias;
+    # static keeps the one autosummaries/ directory.
+    write(os.path.join("autosummaries", "index.html"),
+          render.render_autosummaries(posts, static=True))
     for post in posts:
-        # per-post pages sit two levels deep; fix relative assets
-        html_text = render.render_post(post, static=True)
-        html_text = html_text.replace('href="assets/',
-                                      'href="../../assets/')
-        html_text = html_text.replace('href="index.html"',
-                                      'href="../../index.html"')
         write(os.path.join("posts", post["slug"], "index.html"),
-              html_text)
+              render.render_post(post, static=True))
     write("feed.xml", fetch(api, "/feed.xml").decode())
     write("atom.xml", fetch(api, "/atom.xml").decode())
+    write("feed-all.xml", fetch(api, "/feed-all.xml").decode())
+    write("atom-all.xml", fetch(api, "/atom-all.xml").decode())
     write("posts.json", json.dumps(
         {"posts": posts, "generated_at": stamp,
          "source_commit": source_commit(),

@@ -134,13 +134,20 @@ class Handler(BaseHTTPRequestHandler):
                         return self._send(200, fh.read(), "text/plain")
                 except OSError:
                     return self._send(404, "no token", "text/plain")
-            if path in ("/feed.xml", "/atom.xml"):
+            if path in ("/tacitus", "/tacitus/", "/autosummaries",
+                        "/autosummaries/"):
+                posts = api_get("/posts.json")["posts"]
+                return self._page(
+                    200, render.render_autosummaries(posts))
+            if path in ("/feed.xml", "/atom.xml", "/feed-all.xml",
+                        "/atom-all.xml"):
                 req = urllib.request.Request(API_BASE + path)
                 with urllib.request.urlopen(req, timeout=8) as resp:
                     return self._send(
                         200, resp.read(),
                         "application/rss+xml; charset=utf-8"
-                        if path == "/feed.xml"
+                        if path.endswith("feed.xml")
+                        or path.endswith("feed-all.xml")
                         else "application/atom+xml; charset=utf-8")
             m = re.fullmatch(r"/posts/([a-z0-9-]+)/?", path)
             if m:
