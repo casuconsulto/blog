@@ -1,0 +1,8 @@
+__pycache__/
+*.db
+.env
+.deploy-token
+static/
+data/
+.vercel/
+seed-draft-dec13.md

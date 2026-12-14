@@ -1,0 +1,152 @@
+# blog + daily post — spec draft
+
+status: building, dec 13, 2026 ~20:42 cst. oz ruled: draft gate +
+~05:00 waking-day generation. amended ~20:43 cst (below). claims
+labelled oz / tacitus / open.
+
+## the ask (oz)
+
+- the site gets an actual blog.
+- goal: at the end of every day, generate a summary of all the work
+  done that day, with side anecdotes about things that happened
+  during the work, as a daily post. (amended dec 13 ~20:43 cst: the
+  daily runs EVERY day on top of any other posts, unless oz
+  explicitly says skip it — the skip is recorded for that waking
+  day. picking a topic no longer suppresses the daily.)
+- first post will be the glitch writeup oz is working on (still in
+  discussion dec 13; not drafted/published by tacitus). seed daily
+  drafts must not claim first-post status.
+- over time, old writings get posted as archive posts: original
+  written date + source provenance preserved separately from posted
+  date, author oz, import path in api/readme. no mass import.
+- data store: `api.casuconsulto.click/blog` (oz, dec 13 ~20:29 cst).
+
+## shape (tacitus, following house pattern)
+
+- **store:** `api.casuconsulto.click/blog` — same shape as cads/tasks:
+  stdlib python + sqlite on the box, caddy `handle /blog*`, bearer-token
+  writes, public reads, manifest endpoint, json/txt twins, rss/atom feed.
+  posts are entries in a database rendered on demand, never prebaked.
+- **front door:** `blog.casuconsulto.click` (does not resolve yet —
+  checked dec 13; `casuconsulto.click/blog/` currently just falls
+  through to the hub). new project, so middleware pattern from the
+  start: canonical subdomain, prod+preview, switch defaults to preview,
+  theme/palette/font selector, server-rendered, no-js readable,
+  endpoint twins linked from page source. hub card + registry entry.
+- **repo:** own github repo from the start (ozmos343/blog or blog-api +
+  blog-web — open), granular commits, spec into specs-history same turn
+  it's finalized.
+
+## post model
+
+fields: slug, title, date (the waking day it covers), author
+(`oz` | `tacitus` | `oz+tacitus`), kind (`topic` | `daily` | `archive`),
+body (markdown), status (`draft` | `published`), sources (links to
+commits/deploys/posts it references), original_date + source
+(archive provenance), published_at, created/updated. drafts carry
+an unguessable draft_key for oz's review link.
+
+- author is always honest. a generated daily is by tacitus, visibly.
+  never ghostwritten as oz (same rule as the lisa letters).
+- topic posts: oz picks a topic any time during the day ("blog: …" in
+  any chat, or just saying so); written with him / by him. the daily
+  still runs.
+- daily posts: generated every waking day unless oz recorded a skip
+  for that day (POST /blog/skip).
+
+## the daily generation
+
+sources, in order of trust:
+1. that day's memory flushes (`~/memory/YYYY-MM-DD.md`) — already a
+   verified-ish record of what shipped, broke, and got decided.
+2. git commits + deploy tokens observed live that day.
+3. tracked-item / goal activity, calendar (public-safe subset only).
+
+editorial rules (oz corrected tacitus here, dec 13 ~20:42 cst):
+- comprehensive, not selective. 2,600 lines of memory flush can be
+  summarized in a way that isn't a changelog — it's the details in
+  between that make the summary interesting. changelog is a failure
+  of form, not of coverage: a list of what shipped is dead, the same
+  material told as threads — what we were trying, what broke, what
+  oz corrected, what the correction revealed, what got decided and
+  why — is the post. cover the day's work broadly, organize by arc
+  and causality, keep the in-between details (dead ends, wrong first
+  reads, the exact failure) because those are the interesting part.
+  length follows the day; a huge day gets a long post.
+- anecdotes must be real and sourced — the fourth partial hub deploy,
+  "dong doctor" decoding as "dond r" — not invented color. if nothing
+  funny happened, the post is short and plain. no manufactured warmth.
+- redaction same as cads/daily: oz's material is public by his call,
+  other people's names/business are not. cleared-names list shared,
+  role-only otherwise. recovery detail only where oz already made it
+  public (daily/cads), nothing new surfaced by the blog.
+- no private chat content quoted without oz's say-so; work product
+  (commits, deploys, specs, decisions) is the material.
+- quiet days get a short honest post ("nothing shipped, here's the one
+  thing that moved") or no post — open call. never pad.
+
+## static variant (oz, dec 13 ~20:29 cst — general rule, blog first)
+
+oz: everything that can have a meaningful static variant also maintains
+a local static variant, ready to put up if the ssr one ever goes down.
+they are not for deployment — no routine deploys, no second live copy
+to keep in sync publicly.
+
+for the blog that means a static exporter in the same codebase:
+- renders index + per-post pages + feed.xml + posts.json from the same
+  templates and the same api data as the ssr front door. one renderer,
+  two outputs — a separately-maintained static copy rots, guaranteed.
+- fully standalone: relative links, assets copied in, no api calls,
+  no external fonts, works from `file://` or any dumb static host.
+- stamped: generated-at, source commit, data version, and a visible
+  "static fallback — data as of <date>" banner baked in, so a fallback
+  put up in a hurry never masquerades as live.
+- regenerated on every publish (and nightly after the daily), verified
+  by a test that renders it and checks no external references sneak in.
+- kept local (workspace + repo artifact), NOT deployed. putting it up
+  is a deliberate act during an outage, oz's call or tacitus's under
+  standing outage rules — open.
+- not only on the box that runs the ssr (tacitus pushback): a fallback
+  that dies with the thing it backs up is decoration. local copy on the
+  vm + the durable-storage snapshot (s3/r2 plan) at minimum.
+
+generalizing (tacitus, for the audit this implies):
+- meaningful static variant: read/content surfaces — blog, hub, daily,
+  docs, wiki, themes catalogue, dashboard read view.
+- degraded-only: interactive/stateful apps (player, trackist,
+  hardchats, gigglebitch) — static variant is a landing/explainer +
+  data snapshot, not the app pretending.
+- apis: the static variant is a snapshot export (json/txt), cads-style.
+- owed: inventory of current ssr/dynamic projects vs static-variant
+  coverage, then backfill in priority order. blog is born compliant.
+
+## open calls (oz)
+
+1. **publish gate.** tacitus recommendation: generated dailies land as
+   drafts, oz gets a one-line ping with the link, publishes with a
+   word (or edits / kills). auto-publish is the alternative — faster,
+   but the first redaction miss or hallucinated anecdote goes public
+   before anyone sees it. topic posts publish when oz says so either way.
+2. **day boundary.** oz's waking day runs past midnight regularly
+   (dec 13 flushes start 01:59 cst). midnight cutoff splits his actual
+   day in two. tacitus recommendation: waking-day boundary ~05:00 cst,
+   generate then, date the post by the waking day. alternative: evening
+   generation ~22:30 cst after iop, accepting late-night work lands in
+   tomorrow's post.
+3. **topic prompt.** ask once in the evening ("topic for today, or
+   daily summary?") or stay silent and only generate? tacitus leans
+   silent-by-default with topic capture anytime — one more daily prompt
+   joins cad/pems noon, lifelog 15:00, evening followup 22:12.
+4. quiet-day behavior (short post vs skip), and whether dailies get
+   backfilled for past days or start from launch.
+
+## build order (once gate + boundary are ruled)
+
+1. blog-api service (schema, endpoints, feed, redaction, tests) —
+   preview instance first, driver-deployed, token observed.
+2. blog web (middleware pattern, preview switch default, themes,
+   ssr, rss link, hub card).
+3. topic capture + daily generation cron (owner: blog tracked item),
+   first generated draft from a real day for oz's eyeball before the
+   cron is trusted nightly.
+4. flip to prod is oz's call, as always.
