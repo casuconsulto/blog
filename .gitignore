@@ -6,3 +6,5 @@ static/
 data/
 .vercel/
 seed-draft-dec13.md
+.vercel
+.env*
