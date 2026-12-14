@@ -1,0 +1,17 @@
+[Unit]
+Description=blog api (oz's blog as a database + api)
+After=network.target
+
+[Service]
+User=ubuntu
+WorkingDirectory=/home/ubuntu/blog
+Environment=BLOG_PORT=8021
+Environment=BLOG_DB=/home/ubuntu/blog/data/blog.db
+Environment=BLOG_DEPLOY_TOKEN_FILE=/home/ubuntu/blog/.deploy-token
+EnvironmentFile=/home/ubuntu/blog/.env
+ExecStart=/usr/bin/python3 /home/ubuntu/blog/app.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

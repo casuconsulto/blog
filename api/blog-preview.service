@@ -1,0 +1,18 @@
+[Unit]
+Description=blog api preview instance (separate db, port 8022)
+After=network.target
+
+[Service]
+User=ubuntu
+WorkingDirectory=/home/ubuntu/blog-preview
+Environment=BLOG_PORT=8022
+Environment=BLOG_BASE=/blog-preview
+Environment=BLOG_DB=/home/ubuntu/blog-preview/data/blog.db
+Environment=BLOG_DEPLOY_TOKEN_FILE=/home/ubuntu/blog-preview/.deploy-token
+EnvironmentFile=/home/ubuntu/blog-preview/.env
+ExecStart=/usr/bin/python3 /home/ubuntu/blog-preview/app.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
