@@ -13,8 +13,11 @@ api base: $BLOG_API or https://api.casuconsulto.click/blog
       generation checks this and stands down.
   client.py unskip --date YYYY-MM-DD
   client.py draft --title ... --author tacitus --kind daily \
-      --date YYYY-MM-DD --body-file post.md [--sources url,url]
+      --date YYYY-MM-DD --body-file post.md [--sources url,url] \
+      --summary "one line, ~140 chars"
       land a draft; prints the draft review url for oz's ping.
+      --summary is the main-view snippet (dailies list compactly
+      there); the daily generation must always pass one.
   client.py publish <slug>     publish + regenerate static variant
   client.py import-archive --title ... --original-date YYYY-MM-DD \
       --source "where it came from" --body-file old.md
@@ -79,6 +82,8 @@ def main():
         p.add_argument("--author", default="tacitus")
         p.add_argument("--kind", default="daily")
         p.add_argument("--sources", default="")
+        p.add_argument("--summary",
+                       help="one-line snippet for listings/feeds")
         p.add_argument("--original-date")
         p.add_argument("--source")
         p.add_argument("--slug")
@@ -118,6 +123,7 @@ def main():
                     else args.kind,
             "status": "draft",
             "sources": [s for s in args.sources.split(",") if s],
+            "summary": args.summary,
             "original_date": args.original_date,
             "source": args.source, "slug": args.slug,
         }

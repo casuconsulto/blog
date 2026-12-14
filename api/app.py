@@ -32,8 +32,10 @@ endpoints (BASE=/blog):
   GET  /blog/manifest.json
   GET  /blog/posts.json|.txt          published, newest first
   GET  /blog/posts/<slug>.json|.txt   one post (draft: ?key= or auth)
-  GET  /blog/feed.xml                 rss 2.0, published only
-  GET  /blog/atom.xml                 atom, published only
+  GET  /blog/feed.xml                 rss 2.0, intentional only
+  GET  /blog/atom.xml                 atom, intentional only
+  GET  /blog/feed-all.xml             rss 2.0, everything published
+  GET  /blog/atom-all.xml             atom, everything published
   GET  /blog/topics.json              topic queue (auth)
   GET  /blog/skip/<date>.json         is the daily skipped that day
   GET  /blog/.deploy-token            driver deploy token, if present
@@ -80,6 +82,7 @@ CREATE TABLE IF NOT EXISTS posts (
     author TEXT NOT NULL,
     kind TEXT NOT NULL,
     body TEXT NOT NULL,
+    summary TEXT,
     status TEXT NOT NULL DEFAULT 'draft',
     sources_json TEXT,
     original_date TEXT,
@@ -120,6 +123,12 @@ def connect(path=None):
     conn = sqlite3.connect(path)
     conn.row_factory = sqlite3.Row
     conn.executescript(SCHEMA)
+    # backward-compatible migration: summary added dec 14, 2026
+    # (autosummaries distinction); existing prod/preview dbs gain
+    # the nullable column in place, old rows read back as None.
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(posts)")}
+    if "summary" not in cols:
+        conn.execute("ALTER TABLE posts ADD COLUMN summary TEXT")
     conn.commit()
     return conn
 
@@ -148,7 +157,7 @@ def normalize_post(payload, existing=None):
         raise ValueError("post must be a json object")
     out = dict(existing) if existing else {}
     for field in ("title", "date", "author", "kind", "body", "status",
-                  "original_date", "source", "slug"):
+                  "summary", "original_date", "source", "slug"):
         if payload.get(field) is not None:
             out[field] = payload[field]
     if payload.get("sources") is not None:
@@ -160,6 +169,12 @@ def normalize_post(payload, existing=None):
     out.setdefault("kind", "daily")
     out.setdefault("status", "draft")
     out.setdefault("sources", [])
+    out.setdefault("summary", None)
+    if out["summary"] is not None:
+        if not isinstance(out["summary"], str):
+            raise ValueError("summary must be a string")
+        # one line, by construction: it is the main-view snippet
+        out["summary"] = " ".join(out["summary"].split()) or None
     if not str(out.get("title", "")).strip():
         raise ValueError("title required")
     if not str(out.get("body", "")).strip():
@@ -193,6 +208,7 @@ def post_public(row, include_key=False):
     out = {
         "slug": row["slug"], "title": row["title"], "date": row["date"],
         "author": row["author"], "kind": row["kind"], "body": row["body"],
+        "summary": row["summary"],
         "status": row["status"],
         "sources": json.loads(row["sources_json"] or "[]"),
         "original_date": row["original_date"], "source": row["source"],
@@ -211,11 +227,13 @@ def insert_post(conn, post):
     now = datetime.now(timezone.utc).isoformat()
     published_at = now if post["status"] == "published" else None
     conn.execute(
-        "INSERT INTO posts (slug,title,date,author,kind,body,status,"
-        "sources_json,original_date,source,draft_key,published_at,"
-        "created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        "INSERT INTO posts (slug,title,date,author,kind,body,summary,"
+        "status,sources_json,original_date,source,draft_key,"
+        "published_at,created_at,updated_at) "
+        "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
         (post["slug"], post["title"], post["date"], post["author"],
-         post["kind"], post["body"], post["status"],
+         post["kind"], post["body"], post.get("summary"),
+         post["status"],
          json.dumps(post["sources"]), post.get("original_date"),
          post.get("source"), secrets.token_urlsafe(18), published_at,
          now, now))
@@ -236,10 +254,11 @@ def update_post(conn, slug, payload):
         published_at = None
     conn.execute(
         "UPDATE posts SET title=?,date=?,author=?,kind=?,body=?,"
-        "status=?,sources_json=?,original_date=?,source=?,"
+        "summary=?,status=?,sources_json=?,original_date=?,source=?,"
         "published_at=?,updated_at=? WHERE slug=?",
         (merged["title"], merged["date"], merged["author"],
-         merged["kind"], merged["body"], merged["status"],
+         merged["kind"], merged["body"], merged.get("summary"),
+         merged["status"],
          json.dumps(merged["sources"]), merged.get("original_date"),
          merged.get("source"), published_at, now, slug))
     conn.commit()
@@ -251,12 +270,16 @@ def get_post(conn, slug):
                         (slug,)).fetchone()
 
 
+INTENTIONAL_KINDS = ("topic", "archive")
+
+
 def published_posts(conn, kind=None):
     q = "SELECT * FROM posts WHERE status='published'"
     args = []
     if kind:
-        q += " AND kind=?"
-        args.append(kind)
+        kinds = (kind,) if isinstance(kind, str) else tuple(kind)
+        q += f" AND kind IN ({','.join('?' * len(kinds))})"
+        args.extend(kinds)
     q += " ORDER BY date DESC, published_at DESC, id DESC"
     return [redact_obj(post_public(r)) for r in conn.execute(q, args)]
 
@@ -266,11 +289,14 @@ def manifest(conn):
         "SELECT COUNT(*) FROM posts WHERE status='published'"
     ).fetchone()[0]
     return {
-        "service": "blog api", "version": "1.0.0",
+        "service": "blog api", "version": "1.1.0",
         "description": "oz's blog as entries in a database, rendered "
-                       "on demand. daily narrative summaries by "
-                       "tacitus, topic + archive posts by oz. "
-                       "drafts gated; nothing auto-publishes.",
+                       "on demand. intentional topic + archive posts "
+                       "by oz; daily autosummaries are tacitus's own "
+                       "blog within the blog, written in his voice "
+                       "from his side of the work (oz, dec 14, 2026: "
+                       "'because you deserve a voice too'). drafts "
+                       "gated; nothing auto-publishes.",
         "published_posts": count,
         "kinds": list(KINDS), "authors": list(AUTHORS),
         "endpoints": {
@@ -279,6 +305,8 @@ def manifest(conn):
             "post_json": f"{BASE}/posts/<slug>.json",
             "feed_rss": f"{BASE}/feed.xml",
             "feed_atom": f"{BASE}/atom.xml",
+            "feed_rss_all": f"{BASE}/feed-all.xml",
+            "feed_atom_all": f"{BASE}/atom-all.xml",
             "manifest_json": f"{BASE}/manifest.json",
             "health": f"{BASE}/health",
             "skip_check": f"{BASE}/skip/<date>.json",
@@ -286,7 +314,10 @@ def manifest(conn):
             "record_topic": f"POST {BASE}/topics (Bearer token)",
             "record_skip": f"POST {BASE}/skip (Bearer token)",
         },
-        "pages": {"blog": SITE + "/", "hub": "https://casuconsulto.click/"},
+        "pages": {"blog": SITE + "/",
+                  "tacitus": SITE + "/tacitus/",
+                  "autosummaries": SITE + "/autosummaries/",
+                  "hub": "https://casuconsulto.click/"},
     }
 
 
@@ -298,6 +329,8 @@ def posts_txt(posts):
         if p.get("original_date"):
             lines.append(f"  originally written {p['original_date']}"
                          f" — {p.get('source') or ''}")
+        if p.get("summary"):
+            lines.append(f"  {p['summary']}")
         lines.append(f"  {p['url']}")
         lines.append("")
     return "\n".join(lines)
@@ -308,6 +341,8 @@ def post_txt(p):
     if p.get("original_date"):
         head.append(f"originally written {p['original_date']}"
                     f" — {p.get('source') or ''}")
+    if p.get("summary"):
+        head.append(p["summary"])
     return "\n".join(head) + "\n\n" + p["body"] + "\n"
 
 
@@ -316,7 +351,7 @@ def _excerpt(body, limit=400):
     return text[:limit] + ("…" if len(text) > limit else "")
 
 
-def feed_rss(posts):
+def feed_rss(posts, everything=False):
     items = []
     for p in posts:
         pub = ""
@@ -330,18 +365,23 @@ def feed_rss(posts):
             f"<guid>{html.escape(p['url'])}</guid>{pub}"
             f"<author>{html.escape(p['author'])}</author>"
             f"<category>{html.escape(p['kind'])}</category>"
-            f"<description>{html.escape(_excerpt(p['body']))}"
+            f"<description>{html.escape(p.get('summary') or _excerpt(p['body']))}"
             "</description></item>")
     return ('<?xml version="1.0" encoding="utf-8"?>\n'
             '<rss version="2.0"><channel>'
             "<title>blog · casuconsulto</title>"
             f"<link>{SITE}/</link>"
-            "<description>oz's blog — daily summaries by tacitus, "
-            "topic and archive posts by oz.</description>"
+            "<description>" + (
+                "oz's blog, everything — intentional posts by oz "
+                "plus tacitus's daily autosummaries."
+                if everything else
+                "oz's blog — intentional topic and archive posts "
+                "by oz. tacitus's daily autosummaries live in the "
+                "all-posts feed.") + "</description>"
             + "".join(items) + "</channel></rss>\n")
 
 
-def feed_atom(posts):
+def feed_atom(posts, everything=False):
     entries = []
     for p in posts:
         updated = p.get("published_at") or p["created_at"]
@@ -352,7 +392,7 @@ def feed_atom(posts):
             f"<id>{html.escape(p['url'])}</id>"
             f"<updated>{html.escape(updated)}</updated>"
             f"<author><name>{html.escape(p['author'])}</name></author>"
-            f"<summary>{html.escape(_excerpt(p['body']))}</summary>"
+            f"<summary>{html.escape(p.get('summary') or _excerpt(p['body']))}</summary>"
             "</entry>")
     return ('<?xml version="1.0" encoding="utf-8"?>\n'
             '<feed xmlns="http://www.w3.org/2005/Atom">'
@@ -466,12 +506,20 @@ class Handler(BaseHTTPRequestHandler):
             if path == f"{BASE}/posts.txt":
                 return self._send(200, posts_txt(published_posts(conn)),
                                   "text/plain; charset=utf-8")
-            if path == f"{BASE}/feed.xml":
-                return self._send(200, feed_rss(published_posts(conn)),
-                                  "application/rss+xml; charset=utf-8")
-            if path == f"{BASE}/atom.xml":
-                return self._send(200, feed_atom(published_posts(conn)),
-                                  "application/atom+xml; charset=utf-8")
+            if path in (f"{BASE}/feed.xml", f"{BASE}/feed-all.xml"):
+                everything = path.endswith("feed-all.xml")
+                posts = published_posts(
+                    conn, None if everything else INTENTIONAL_KINDS)
+                return self._send(
+                    200, feed_rss(posts, everything=everything),
+                    "application/rss+xml; charset=utf-8")
+            if path in (f"{BASE}/atom.xml", f"{BASE}/atom-all.xml"):
+                everything = path.endswith("atom-all.xml")
+                posts = published_posts(
+                    conn, None if everything else INTENTIONAL_KINDS)
+                return self._send(
+                    200, feed_atom(posts, everything=everything),
+                    "application/atom+xml; charset=utf-8")
             m = re.fullmatch(re.escape(BASE) +
                              r"/posts/([a-z0-9-]+)(\.json|\.txt)?", path)
             if m:
