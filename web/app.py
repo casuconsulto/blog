@@ -1,0 +1,191 @@
+#!/usr/bin/env python3
+"""blog web — server-rendered front door for blog.casuconsulto.click.
+
+middleware pattern (oz dec 13, 2026; contract in deploy-budget
+docs/toggle.md), aohell shape: this service runs twice on cloudzy —
+prod origin (blog-prod.preview.casuconsulto.click) and preview
+origin (blog.preview.casuconsulto.click) — and the vercel canonical
+middleware asks the ssr/budget switch which one serves, per request.
+switch is born on preview; flipping to prod is oz's release act.
+
+data comes from the blog api (api.casuconsulto.click/blog; preview
+instance reads blog-preview) fetched server-side per request, so
+pages are full html on arrival, no-js readable, endpoint twins
+linked from the page source. drafts render only via their
+unguessable key link, with a draft banner + noindex.
+
+the (under development) pill: fixed bottom-right, always visible,
+out of flow (oz dec 13). shown when this instance is preview, or
+when canonical middleware says the switch served preview
+(x-canonical-preview / blog-env-mode cookie). preview origins also
+send x-robots-tag noindex unless canonical-preview traffic.
+
+env: BLOG_WEB_PORT, BLOG_WEB_ENV (prod|preview), BLOG_API_BASE,
+BLOG_TOKEN_FILE (deploy token), BLOG_WRITE_TOKEN (optional; lets
+the web tier read drafts by slug for oz's review — key links work
+without it).
+"""
+
+import json
+import os
+import re
+import urllib.error
+import urllib.parse
+import urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+import render
+
+API_BASE = os.environ.get("BLOG_API_BASE",
+                          "https://api.casuconsulto.click/blog")
+ENV = os.environ.get("BLOG_WEB_ENV", "preview")
+ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                      "assets")
+CONTENT_TYPES = {".css": "text/css", ".js": "text/javascript",
+                 ".woff2": "font/woff2", ".png": "image/png",
+                 ".svg": "image/svg+xml", ".ico": "image/x-icon",
+                 ".json": "application/json", ".txt": "text/plain"}
+
+PILL = ('<a href="?env=clear" style="position:fixed;'
+        'right:calc(12px + env(safe-area-inset-right));'
+        'bottom:calc(12px + env(safe-area-inset-bottom));z-index:9999;'
+        'background:#ff00c8;color:#fff;padding:6px 12px;'
+        'border-radius:999px;font:12px/1.4 monospace;'
+        'text-decoration:none;box-shadow:0 2px 10px rgba(0,0,0,.45)">'
+        '(under development)</a>')
+
+
+def api_get(path):
+    req = urllib.request.Request(API_BASE + path,
+                                 headers={"Accept": "application/json"})
+    token = os.environ.get("BLOG_WRITE_TOKEN", "")
+    if token:
+        req.add_header("Authorization", f"Bearer {token}")
+    with urllib.request.urlopen(req, timeout=8) as resp:
+        return json.loads(resp.read())
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "blog-web/1.0"
+    protocol_version = "HTTP/1.1"
+
+    def log_message(self, fmt, *args):
+        import sys
+        sys.stderr.write("%s %s\n" % (self.command, self.path))
+
+    def _previewing(self):
+        if ENV == "preview":
+            return True
+        if self.headers.get("x-canonical-preview"):
+            return True
+        cookie = self.headers.get("cookie", "")
+        return "blog-env-mode=preview" in cookie
+
+    def _send(self, code, body, content_type="text/html; charset=utf-8",
+              cache=False):
+        data = body.encode() if isinstance(body, str) else body
+        self.send_response(code)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control",
+                         "public, max-age=60, must-revalidate"
+                         if cache else "no-store")
+        if ENV == "preview" and \
+                not self.headers.get("x-canonical-preview"):
+            self.send_header("X-Robots-Tag", "noindex")
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(data)
+
+    def _page(self, code, html_text):
+        if self._previewing():
+            html_text = html_text.replace("</body>", PILL + "</body>")
+        self._send(code, html_text)
+
+    def do_HEAD(self):
+        self.do_GET()
+
+    def do_GET(self):
+        parsed = urllib.parse.urlparse(self.path)
+        path = parsed.path
+        query = urllib.parse.parse_qs(parsed.query)
+        try:
+            if path in ("/", "/index.html"):
+                posts = api_get("/posts.json")["posts"]
+                return self._page(200, render.render_index(posts))
+            if path == "/health":
+                return self._send(200, json.dumps(
+                    {"ok": True, "service": "blog-web", "env": ENV}),
+                    "application/json")
+            if path == "/.deploy-token":
+                token_file = os.environ.get("BLOG_TOKEN_FILE") or \
+                    os.path.join(os.path.dirname(
+                        os.path.abspath(__file__)), ".deploy-token")
+                try:
+                    with open(token_file) as fh:
+                        return self._send(200, fh.read(), "text/plain")
+                except OSError:
+                    return self._send(404, "no token", "text/plain")
+            if path in ("/feed.xml", "/atom.xml"):
+                req = urllib.request.Request(API_BASE + path)
+                with urllib.request.urlopen(req, timeout=8) as resp:
+                    return self._send(
+                        200, resp.read(),
+                        "application/rss+xml; charset=utf-8"
+                        if path == "/feed.xml"
+                        else "application/atom+xml; charset=utf-8")
+            m = re.fullmatch(r"/posts/([a-z0-9-]+)/?", path)
+            if m:
+                post = api_get(f"/posts/{m.group(1)}.json")["post"]
+                return self._page(200, render.render_post(post))
+            m = re.fullmatch(r"/drafts/([a-z0-9-]+)/?", path)
+            if m:
+                key = urllib.parse.quote(query.get("key", [""])[0])
+                post = api_get(
+                    f"/posts/{m.group(1)}.json?key={key}")["post"]
+                return self._page(200, render.render_post(
+                    post, draft=post["status"] != "published"))
+            if path.startswith("/assets/"):
+                return self._asset(path[len("/assets/"):])
+            return self._page(404, render.page(
+                "not found · blog",
+                "<h1>not found</h1><p>that page isn't here. "
+                '<a href="/">the blog is</a>.</p>'))
+        except urllib.error.HTTPError as exc:
+            if exc.code == 404:
+                return self._page(404, render.page(
+                    "not found · blog",
+                    "<h1>not found</h1><p>no such post (or it's "
+                    "still a draft behind the gate). "
+                    '<a href="/">the blog is here</a>.</p>'))
+            return self._page(502, render.page(
+                "blog api unreachable",
+                "<h1>the data store is unreachable</h1><p>the api "
+                "answered with an error. the static fallback exists "
+                "locally for exactly this.</p>"))
+        except (urllib.error.URLError, TimeoutError, ValueError):
+            return self._page(502, render.page(
+                "blog api unreachable",
+                "<h1>the data store is unreachable</h1><p>try "
+                "again shortly.</p>"))
+
+    def _asset(self, rel):
+        rel = urllib.parse.unquote(rel)
+        full = os.path.normpath(os.path.join(ASSETS, rel))
+        if not full.startswith(ASSETS) or not os.path.isfile(full):
+            return self._send(404, "not found", "text/plain")
+        ext = os.path.splitext(full)[1]
+        with open(full, "rb") as fh:
+            return self._send(200, fh.read(),
+                              CONTENT_TYPES.get(ext,
+                                                "application/octet-stream"),
+                              cache=True)
+
+
+def main():
+    port = int(os.environ.get("BLOG_WEB_PORT", "8088"))
+    ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()
+
+
+if __name__ == "__main__":
+    main()

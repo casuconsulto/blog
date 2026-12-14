@@ -1,0 +1,84 @@
+/* site.css — blog: readable first. token names match the hub-language
+   properties so themes-hub.css binds the same way it does on essays. */
+:root{
+  color-scheme: dark;
+  --black:#050505; --panel:#0b0b0a; --faint:#8f8c7d;
+  --green:#00FF66; --magenta:#FF00C8; --cyan:#00E5D0; --red:#FF2A00;
+  --gold:#E8A020; --blue:#2A6BFF;
+  --cream:#EFE6CF; --pale:#DCDCD4; --paper:#0e0e0d; --glyph-opacity:.16;
+  --acc:var(--cyan);
+  --bg:#050505; --bg-2:#0b0b0a; --surface:#0e0e0d; --surface-2:#171713;
+  --surface-3:#201f1a;
+  --ink:#EFE6CF; --ink-dim:#d8d2bd; --muted:#a8a393;
+  --line:#3f3d33; --line-strong:#55524a;
+  --cyan-deep:#00E5D0; --accent-ink:#171713;
+  --chroma-p:rgba(255,0,200,.38); --chroma-c:rgba(0,229,208,.38);
+  --halftone:rgba(239,230,207,.06);
+  --shadow:6px 6px 0 rgba(0,0,0,.45); --border:2px solid var(--line-strong);
+  --shade:255,255,255; --ink-fade:rgba(239,230,207,.25);
+  --mark:rgba(0,229,208,.30);
+  --font-mono:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,
+    "Liberation Mono",monospace;
+  --font-serif:Georgia,"Times New Roman",serif;
+}
+:root[data-theme="light"], :root[data-theme="paper"]{
+  color-scheme: light;
+  --bg:#EFE6CF; --bg-2:#E7DDBE; --surface:#F3EFE3; --surface-2:#EAE3C8;
+  --surface-3:#DDD2AB; --paper:#F3EFE3;
+  --ink:#171713; --ink-dim:#2c2b23; --muted:#5b5a4c; --faint:#6d6d60;
+  --line:#B0A37F; --line-strong:#26261f; --cyan-deep:#067a72;
+  --halftone:rgba(23,23,19,.06); --shadow:6px 6px 0 rgba(74,66,30,.28);
+  --shade:0,0,0; --ink-fade:rgba(23,23,19,.25); --mark:#E8D9A8;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:var(--font-mono);font-size:1.0625rem;line-height:1.6}
+a{color:var(--cyan-deep)}
+.wrap{max-width:44rem;margin:0 auto;padding:0 1.25rem 4rem;
+  position:relative;z-index:1}
+.topnav{display:flex;gap:1rem;align-items:center;flex-wrap:wrap;
+  padding:1.25rem 0}
+.hub-link{font-size:13px;letter-spacing:.08em;text-transform:uppercase;
+  color:inherit;opacity:.75;text-decoration:none}
+.hub-link:hover{opacity:1;text-decoration:underline}
+#themeToggle{margin-left:auto;background:var(--surface);color:var(--ink);
+  border:var(--border);padding:.35rem .8rem;font-family:var(--font-mono);
+  cursor:pointer;min-height:2.25rem}
+.site-title{font-size:clamp(2.4rem,8vw,4rem);margin:.5rem 0 .25rem;
+  letter-spacing:.01em}
+.lede{color:var(--muted);margin:0 0 2.5rem}
+.post-row{border-top:2px solid var(--line);padding:1.4rem 0}
+.post-row h2{margin:0 0 .3rem;font-size:1.45rem;line-height:1.25}
+.post-row h2 a{color:var(--ink);text-decoration:none}
+.post-row h2 a:hover{color:var(--cyan-deep);text-decoration:underline}
+.meta{color:var(--muted);font-size:.9rem;margin:.2rem 0 .6rem}
+.excerpt{color:var(--ink-dim);margin:0}
+.empty{color:var(--muted);border:var(--border);padding:1.2rem;
+  background:var(--surface)}
+.post h1{font-size:clamp(1.9rem,6vw,2.8rem);line-height:1.15;
+  margin:1rem 0 .4rem}
+.post-body{font-family:var(--font-serif);font-size:1.14rem;line-height:1.75}
+.post-body h2,.post-body h3{font-family:var(--font-mono);
+  line-height:1.3;margin:2rem 0 .6rem}
+.post-body code{font-family:var(--font-mono);font-size:.92em;
+  background:var(--surface-2);padding:.1em .35em}
+.post-body pre{background:var(--surface);border:var(--border);
+  padding:1rem;overflow-x:auto}
+.post-body blockquote{border-left:4px solid var(--acc);margin:1.2rem 0;
+  padding:.2rem 0 .2rem 1.2rem;color:var(--ink-dim)}
+.post-body hr{border:none;border-top:2px solid var(--line);margin:2.2rem 0}
+.provenance{color:var(--muted);font-size:.95rem;
+  border-left:4px solid var(--gold);padding-left:1rem}
+.sources{margin-top:3rem;border-top:2px solid var(--line);
+  padding-top:1rem;font-size:.92rem;word-break:break-all}
+.draft-banner,.static-banner{background:var(--magenta);color:#fff;
+  padding:.6rem 1rem;margin:1rem 0;font-weight:700}
+.static-banner{margin:0;text-align:center}
+.colophon{margin-top:4rem;border-top:2px solid var(--line);
+  padding-top:1rem;color:var(--muted);font-size:.9rem}
+@media (max-width:640px){
+  body{font-size:1rem}
+  .post-body{font-size:1.08rem}
+  .wrap{padding:0 1rem 3rem}
+}

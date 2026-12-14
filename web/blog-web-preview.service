@@ -1,0 +1,25 @@
+[Unit]
+Description=blog web preview origin (ssr front door, code preview, prod data)
+After=network.target
+
+[Service]
+Type=simple
+User=tacitus
+WorkingDirectory=/srv/projects/blog-preview
+Environment=BLOG_WEB_ENV=preview
+Environment=BLOG_WEB_PORT=8088
+Environment=BLOG_API_BASE=https://api.casuconsulto.click/blog
+Environment=BLOG_TOKEN_FILE=/srv/projects/blog-preview/.deploy-token
+ExecStart=/usr/bin/python3 /srv/projects/blog-preview/web/app.py
+Restart=on-failure
+RestartSec=3
+MemoryMax=160M
+MemoryHigh=128M
+TasksMax=64
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target
