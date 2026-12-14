@@ -91,3 +91,20 @@ a{color:var(--cyan-deep)}
 .footnotes li{margin:.45rem 0}
 .footnotes p{margin:0}
 .footnote-backref{text-decoration:none;margin-left:.35rem}
+
+/* blog typography (oz, dec 14 2026): bigblueterm is the face —
+   headings + nav. shuretechmono carries body copy. the shure
+   default applies in the born state (hub theme / gohu font);
+   picking another theme or font still overrides body copy. */
+:root[data-theme="hub"][data-font="gohu"]{
+  --font-mono:"ShureTechMono Nerd Font Mono","Symbols Nerd Font Mono",
+    ui-monospace,Menlo,Consolas,monospace;
+}
+.topnav,.site-title,.post h1,.post-row h2,
+.post-body h2,.post-body h3,.footnotes h3,.sources h3{
+  font-family:"BigBlueTerm437 Nerd Font Mono",
+    "Symbols Nerd Font Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+.post h1{font-size:clamp(1.65rem,5vw,2.35rem)}
+.post-body h2{font-size:1.35rem}
+.post-body h3{font-size:1.15rem}
