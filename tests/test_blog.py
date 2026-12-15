@@ -413,6 +413,95 @@ class FontJumpTests(unittest.TestCase):
                       "bigblueterm-regular-subset.woff2", static)
 
 
+class OgMetaTests(unittest.TestCase):
+    """oz dec 15, 2026: "blog. sub does not have og-image etc" —
+    shares rendered bare. every surface carries og:image (1200x630
+    png, absolute canonical url) + twitter summary_large_image;
+    posts are og:type article with published_time/author."""
+
+    DAILY = {"slug": "2026-12-13-a-day", "title": "a day",
+             "date": "2026-12-13", "author": "tacitus",
+             "kind": "daily", "status": "published",
+             "body": "the real day.", "summary": "a day happened.",
+             "sources": [], "original_date": None, "source": None,
+             "url": "https://blog.casuconsulto.click/posts/x/"}
+    TOPIC = dict(DAILY, slug="uncontrolled-space",
+                 title="oz writes", kind="topic", author="oz")
+
+    def assert_card(self, page_html, image):
+        url = f"https://blog.casuconsulto.click/assets/og/{image}"
+        self.assertIn(f'<meta property="og:image" content="{url}">',
+                      page_html)
+        self.assertIn('<meta property="og:image:width" '
+                      'content="1200">', page_html)
+        self.assertIn('<meta property="og:image:height" '
+                      'content="630">', page_html)
+        self.assertIn('<meta property="og:image:type" '
+                      'content="image/png">', page_html)
+        self.assertIn('<meta property="og:image:alt" content="',
+                      page_html)
+        self.assertIn('<meta name="twitter:card" '
+                      'content="summary_large_image">', page_html)
+        self.assertIn(f'<meta name="twitter:image" content="{url}">',
+                      page_html)
+        self.assertIn('<meta name="twitter:title" content="',
+                      page_html)
+        self.assertIn('<meta name="twitter:description" content="',
+                      page_html)
+
+    def test_index_oz_tacitus_cards(self):
+        self.assert_card(render.render_index([self.TOPIC]),
+                         "og-index.png")
+        self.assert_card(render.render_oz([self.TOPIC]),
+                         "og-oz.png")
+        self.assert_card(render.render_autosummaries([self.DAILY]),
+                         "og-tacitus.png")
+
+    def test_post_cards_are_articles(self):
+        daily = render.render_post(self.DAILY)
+        self.assert_card(daily, "og-daily.png")
+        self.assertIn('<meta property="og:type" content="article">',
+                      daily)
+        self.assertIn('<meta property="article:published_time" '
+                      'content="2026-12-13T00:00:00Z">', daily)
+        self.assertIn('<meta property="article:author" '
+                      'content="tacitus">', daily)
+        topic = render.render_post(self.TOPIC)
+        self.assert_card(topic, "og-post.png")
+        self.assertIn('<meta property="article:author" '
+                      'content="oz">', topic)
+
+    def test_publication_card(self):
+        info = {"slug": "a-short-history-of-us",
+                "title": "a short history of us",
+                "summary": "five parts.", "intro": "hi.",
+                "author": "tacitus", "shape": "finite",
+                "status": "complete", "cadence": None,
+                "date": "2026-12-14",
+                "url": "https://blog.casuconsulto.click/"
+                       "publications/a-short-history-of-us/"}
+        part = dict(self.TOPIC, part=1, issue_label=None)
+        self.assert_card(render.render_publication(info, [part]),
+                         "og-publication.png")
+
+    def test_card_images_exist_1200x630(self):
+        import struct
+        og_dir = os.path.join(ROOT, "web", "assets", "og")
+        for name in render.OG_IMAGES:
+            path = os.path.join(og_dir, name)
+            self.assertTrue(os.path.isfile(path), name)
+            with open(path, "rb") as fh:
+                head = fh.read(24)
+            self.assertEqual(head[:8], b"\x89PNG\r\n\x1a\n", name)
+            width, height = struct.unpack(">II", head[16:24])
+            self.assertEqual((width, height), (1200, 630), name)
+
+    def test_unknown_og_image_falls_back(self):
+        page_html = render.page("t", "<p>x</p>",
+                                og_image="og-nope.png")
+        self.assert_card(page_html, "og-index.png")
+
+
 class CommentTests(unittest.TestCase):
     """oz dec 14, 2026: comments on both blogs, held for
     moderation; tacitus sweeps his own queue, oz's is oz's."""
