@@ -137,6 +137,29 @@ registry entries live in deploy-budget `registry.json` (`blog`,
 vercel project; `*.preview.casuconsulto.click` wildcard covers the
 origins.
 
+## fonts (dec 15, 2026: the jump)
+
+the vendored nerd fonts are ~1mb unsubsetted each,
+`font-display:swap`, no preload, discovered after the 269kb
+themes-hub.css — text painted in ui-monospace (~0.60em advance)
+then re-wrapped when the real face landed (shure 0.54em,
+bigblue 0.667em). that was the huge jump oz reported.
+
+fix, blog-local (themes-hub.css is vendored/generated, not
+hand-edited): latin+symbols subsets (`web/assets/fonts/*-subset.woff2`,
+5-41kb) declared first in every stack in `site.css` with a
+unicode-range, full face behind them for out-of-range glyphs,
+metric-matched local fallbacks (`size-adjust` + overrides) so
+even a slow swap doesn't re-wrap, preloads injected in `<head>`
+right after the boot snippet for the resolved theme/font
+(`web/render.py` FONT_PRELOAD; headings always bigblue, born
+state body shure), and fonts served long-cache +
+stale-while-revalidate (`web/app.py`). regenerate subsets +
+the site.css block with `python3 tools/subset-fonts.py --css`
+(fonttools+brotli). upstream note: every other hub-language
+property has the same 1mb faces — the durable fix belongs in
+the shared themes build/sync, this is the blog's copy.
+
 ## tests
 
 ```

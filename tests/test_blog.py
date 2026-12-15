@@ -364,6 +364,55 @@ class AutosummaryTests(unittest.TestCase):
                       index)
 
 
+class FontJumpTests(unittest.TestCase):
+    """oz dec 15, 2026: blog fonts cause huge jump/layout shift.
+    subsets first in every stack, preloaded in <head>, metric
+    fallbacks, long font cache; full faces only for glyphs
+    outside the subset range."""
+
+    CSS = open(os.path.join(
+        ROOT, "web", "assets", "site.css")).read()
+    FONTS = os.path.join(ROOT, "web", "assets", "fonts")
+
+    def test_subsets_exist_and_are_small(self):
+        import re
+        subs = re.findall(r'url\("fonts/([^"]+-subset\.woff2)"\)',
+                          self.CSS)
+        self.assertGreaterEqual(len(subs), 17)
+        for name in subs:
+            path = os.path.join(self.FONTS, name)
+            self.assertTrue(os.path.isfile(path), name)
+            # full faces are ~1mb; a subset that grows back
+            # toward that reintroduces the jump
+            self.assertLess(os.path.getsize(path), 64 * 1024, name)
+
+    def test_subset_first_and_fallback_metrics(self):
+        self.assertIn('"ShureTechMono Nerd Font Mono Subset"',
+                      self.CSS)
+        self.assertIn('"BigBlueTerm437 Nerd Font Mono Subset"',
+                      self.CSS)
+        self.assertIn("size-adjust:", self.CSS)
+        self.assertIn("ascent-override:", self.CSS)
+        self.assertIn("unicode-range:", self.CSS)
+        # no external fonts, ever (standing rule)
+        self.assertNotIn("fonts.googleapis", self.CSS)
+        self.assertNotIn("fonts.gstatic", self.CSS)
+
+    def test_preload_in_head_before_stylesheets(self):
+        page = render.page("t", "<p>x</p>")
+        self.assertIn("bigblueterm-regular-subset.woff2", page)
+        self.assertIn("shuretechmono-regular-subset.woff2", page)
+        self.assertIn('l.rel="preload"', page)
+        self.assertLess(page.index("FONT_PRELOAD")
+                        if "FONT_PRELOAD" in page
+                        else page.index("subset.woff2"),
+                        page.index('rel="stylesheet"'))
+        static = render.page("t", "<p>x</p>", static=True)
+        self.assertIn('rel="preload" as="font"', static)
+        self.assertIn("assets/fonts/"
+                      "bigblueterm-regular-subset.woff2", static)
+
+
 class CommentTests(unittest.TestCase):
     """oz dec 14, 2026: comments on both blogs, held for
     moderation; tacitus sweeps his own queue, oz's is oz's."""
