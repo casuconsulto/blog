@@ -23,6 +23,38 @@ _HERE = os.path.dirname(os.path.abspath(__file__))
 with open(os.path.join(_HERE, "boot-snippet.html")) as _fh:
     BOOT_SNIPPET = _fh.read()
 
+# font jump fix (oz, dec 15 2026): preload the subset faces the
+# page will actually set text in, discovered in <head> before
+# any stylesheet instead of after the 269kb themes-hub.css.
+# runs right after the boot snippet, which has already resolved
+# data-theme/data-font from the cookie, so a terminal-theme
+# visitor preloads mononoki, not the born-state shure. headings
+# are always bigblueterm (site.css), so it always preloads.
+# born state hub/gohu sets body in shuretechmono (site.css), not
+# gohu. system needs no file. subsets: tools/subset-fonts.py.
+FONT_PRELOAD = """<script>
+(function(){var F={bigblueterm:"bigblueterm-regular-subset.woff2",
+shuretechmono:"shuretechmono-regular-subset.woff2",
+proggyclean:"proggyclean-regular-subset.woff2",
+"3270":"3270-regular-subset.woff2",
+lekton:"lekton-regular-subset.woff2",
+daddytimemono:"daddytimemono-regular-subset.woff2",
+hack:"hack-regular-subset.woff2",
+fantasquesansm:"fantasquesansm-regular-subset.woff2",
+mononoki:"mononoki-regular-subset.woff2",
+heavydata:"heavydata-regular-subset.woff2",
+departuremono:"departuremono-regular-subset.woff2",
+monoid:"monoid-regular-subset.woff2",
+gohu:"gohufont-uni-14.woff2"};
+var r=document.documentElement,files=["bigblueterm-regular-subset.woff2"];
+var body=(r.dataset.theme==="hub"&&r.dataset.font==="gohu")
+  ?F.shuretechmono:F[r.dataset.font];
+if(body&&files.indexOf(body)<0)files.push(body);
+files.forEach(function(f){var l=document.createElement("link");
+l.rel="preload";l.as="font";l.type="font/woff2";l.crossOrigin="anonymous";
+l.href="/assets/fonts/"+f;document.head.appendChild(l);});})();
+</script>"""
+
 
 def _inline(text, footnotes=None):
     text = html.escape(text)
@@ -174,7 +206,13 @@ def page(title, body_html, *, static=False, description="",
                     else "/tacitus/")
     oz_href = prefix + "oz/index.html" if static else "/oz/"
     if static:
-        theme_head = (f'<link rel="stylesheet" href="{asset}/site.css">'
+        # static has no boot snippet / data-font: body is the
+        # system stack, headings bigblueterm — preload that one.
+        theme_head = (f'<link rel="preload" as="font" '
+                      f'type="font/woff2" crossorigin '
+                      f'href="{asset}/fonts/'
+                      f'bigblueterm-regular-subset.woff2">'
+                      f'<link rel="stylesheet" href="{asset}/site.css">'
                       f'<link rel="stylesheet" '
                       f'href="{asset}/shared/css/themes-hub.css">')
         theme_foot = ""
@@ -184,6 +222,7 @@ def page(title, body_html, *, static=False, description="",
     else:
         theme_head = (
             BOOT_SNIPPET
+            + FONT_PRELOAD
             + f'<link rel="stylesheet" '
               f'href="{asset}/shared/css/living-background.css">'
             + f'<link rel="stylesheet" href="{asset}/site.css">'

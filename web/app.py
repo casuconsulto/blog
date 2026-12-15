@@ -91,12 +91,18 @@ class Handler(BaseHTTPRequestHandler):
 
     def _send(self, code, body, content_type="text/html; charset=utf-8",
               cache=False):
+        # cache: False = no-store, True = short revalidate (css/js
+        # must pick up deploys), str = that Cache-Control verbatim
+        # (fonts: long + stale-while-revalidate, so a repeat visit
+        # never re-downloads a face and re-swaps text — dec 15
+        # font jump; filenames aren't hashed, so not immutable).
         data = body.encode() if isinstance(body, str) else body
         self.send_response(code)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control",
-                         "public, max-age=60, must-revalidate"
+                         cache if isinstance(cache, str)
+                         else "public, max-age=60, must-revalidate"
                          if cache else "no-store")
         if ENV == "preview" and \
                 self.headers.get("x-canonical-preview") != "1":
@@ -216,11 +222,14 @@ class Handler(BaseHTTPRequestHandler):
         if not full.startswith(ASSETS) or not os.path.isfile(full):
             return self._send(404, "not found", "text/plain")
         ext = os.path.splitext(full)[1]
+        cache = ("public, max-age=86400, "
+                 "stale-while-revalidate=604800"
+                 if ext == ".woff2" else True)
         with open(full, "rb") as fh:
             return self._send(200, fh.read(),
                               CONTENT_TYPES.get(ext,
                                                 "application/octet-stream"),
-                              cache=True)
+                              cache=cache)
 
 
 def main():
