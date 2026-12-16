@@ -154,22 +154,20 @@ a{color:var(--cyan-deep)}
 :root[data-theme][data-font="gohu"]{--font-mono:"GohuFont","Symbols Nerd Font Mono","GohuFont Fallback",ui-monospace,Menlo,Consolas,monospace}
 /* font-jump:end */
 
-/* blog typography (oz, dec 14 2026): bigblueterm is the face —
-   headings + nav. shuretechmono carries body copy. the shure
-   default applies in the born state (hub theme / gohu font);
-   picking another theme or font still overrides body copy. */
-:root[data-theme="hub"][data-font="gohu"]{
-  --font-mono:"ShureTechMono Nerd Font Mono Subset",
-    "ShureTechMono Nerd Font Mono","Symbols Nerd Font Mono",
-    "ShureTechMono Nerd Font Mono Fallback",
-    ui-monospace,Menlo,Consolas,monospace;
+/* blog typography (oz, dec 16 2026: "the blogs force a certain
+   font in general it seems. fix fonts everywhere!"): no forced
+   face. body, headings, and nav all set in var(--font-mono),
+   which the data-font stacks above resolve from the casu-theme
+   cookie — manual font lock first, else the theme's font
+   (boot snippet). this replaces the dec 14 rule that forced
+   shuretechmono body copy in the born state (hub/gohu) and
+   bigblueterm headings/nav under every theme and lock. */
+:root[data-theme][data-font="system"]{
+  --font-mono:Arial,Helvetica,sans-serif;
 }
 .topnav,.site-title,.post h1,.post-row h2,
 .post-body h2,.post-body h3,.footnotes h3,.sources h3{
-  font-family:"BigBlueTerm437 Nerd Font Mono Subset",
-    "BigBlueTerm437 Nerd Font Mono","Symbols Nerd Font Mono",
-    "BigBlueTerm437 Nerd Font Mono Fallback",
-    ui-monospace,Menlo,Consolas,monospace;
+  font-family:var(--font-mono);
 }
 .post h1{font-size:clamp(1.65rem,5vw,2.35rem)}
 .post-body h2{font-size:1.35rem}
@@ -196,11 +194,7 @@ a{color:var(--cyan-deep)}
    replies on his own posts on a schedule, oz's queue is oz's. */
 .comments{margin-top:3rem;border-top:2px solid var(--line);
   padding-top:1rem}
-.comments h2{font-family:"BigBlueTerm437 Nerd Font Mono Subset",
-  "BigBlueTerm437 Nerd Font Mono","Symbols Nerd Font Mono",
-  "BigBlueTerm437 Nerd Font Mono Fallback",
-  ui-monospace,Menlo,Consolas,monospace;
-  font-size:1.35rem}
+.comments h2{font-family:var(--font-mono);font-size:1.35rem}
 .comment{border-top:1px solid var(--line);padding:.9rem 0}
 .comment-author{background:var(--surface);
   border-left:4px solid var(--cyan-deep);padding-left:1rem}

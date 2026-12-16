@@ -152,8 +152,11 @@ unicode-range, full face behind them for out-of-range glyphs,
 metric-matched local fallbacks (`size-adjust` + overrides) so
 even a slow swap doesn't re-wrap, preloads injected in `<head>`
 right after the boot snippet for the resolved theme/font
-(`web/render.py` FONT_PRELOAD; headings always bigblue, born
-state body shure), and fonts served long-cache +
+(`web/render.py` FONT_PRELOAD — exactly the cookie-resolved
+face: manual font lock first, else the theme's font; body,
+headings, and nav all follow it, no forced blog face since
+oz's dec 16 2026 "fix fonts everywhere"), and fonts served
+long-cache +
 stale-while-revalidate (`web/app.py`). regenerate subsets +
 the site.css block with `python3 tools/subset-fonts.py --css`
 (fonttools+brotli). upstream note: every other hub-language

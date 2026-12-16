@@ -400,6 +400,8 @@ class FontJumpTests(unittest.TestCase):
 
     def test_preload_in_head_before_stylesheets(self):
         page = render.page("t", "<p>x</p>")
+        # the preload map covers the catalogue; the script picks
+        # the one face the boot snippet resolved (see below)
         self.assertIn("bigblueterm-regular-subset.woff2", page)
         self.assertIn("shuretechmono-regular-subset.woff2", page)
         self.assertIn('l.rel="preload"', page)
@@ -407,10 +409,29 @@ class FontJumpTests(unittest.TestCase):
                         if "FONT_PRELOAD" in page
                         else page.index("subset.woff2"),
                         page.index('rel="stylesheet"'))
+        # static: no boot snippet, system stack, nothing to preload
         static = render.page("t", "<p>x</p>", static=True)
-        self.assertIn('rel="preload" as="font"', static)
-        self.assertIn("assets/fonts/"
-                      "bigblueterm-regular-subset.woff2", static)
+        self.assertNotIn('rel="preload" as="font"', static)
+
+    def test_no_forced_blog_face(self):
+        """oz dec 16, 2026: "the blogs force a certain font in
+        general it seems. fix fonts everywhere!" body, headings,
+        and nav follow the cookie-resolved data-font (manual
+        lock, else theme font) — no born-state shure override,
+        no always-bigblueterm headings, no forced preloads."""
+        self.assertNotIn(
+            ':root[data-theme="hub"][data-font="gohu"]', self.CSS)
+        self.assertIn(
+            ".post-body h2,.post-body h3,.footnotes h3,"
+            ".sources h3{\n  font-family:var(--font-mono);",
+            self.CSS)
+        self.assertIn(
+            ".comments h2{font-family:var(--font-mono);",
+            self.CSS)
+        page = render.page("t", "<p>x</p>")
+        self.assertIn("var body=F[r.dataset.font];", page)
+        self.assertNotIn('files=["bigblueterm', page)
+        self.assertNotIn('r.dataset.theme==="hub"', page)
 
 
 class OgMetaTests(unittest.TestCase):
