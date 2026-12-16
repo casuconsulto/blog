@@ -11,7 +11,9 @@
    win. model: theme = reskin, palette = color scheme inside a
    theme, font follows theme. contract: CONTRACT.md (themes repo).
    fonts are self-hosted woff2 in ../../fonts/ relative to this
-   file's synced home (assets/shared/css/); no external font loads. */
+   file's synced home (assets/shared/css/); no external font loads.
+   font faces/stacks are fonts.css from ozmos343/themes fonts/,
+   appended verbatim below (subset-first, unicode-range). */
 
 
 /* hub theme — generated from ozmos343/themes
@@ -151,21 +153,21 @@
   --theme-anim-ambient-duration: 0ms;
   --theme-anim-ambient-easing: ease;
   --theme-anim-ambient-intensity: 0;
-  --theme-anim-theme-enter: none;
-  --theme-anim-theme-enter-name: none;
-  --theme-anim-theme-enter-duration: 0ms;
-  --theme-anim-theme-enter-easing: ease;
-  --theme-anim-theme-enter-intensity: 0;
+  --theme-anim-theme-enter: theme-anim-glyph-settle 700ms steps(7, end) 0ms 1 normal backwards;
+  --theme-anim-theme-enter-name: glyph-settle;
+  --theme-anim-theme-enter-duration: 700ms;
+  --theme-anim-theme-enter-easing: steps(7, end);
+  --theme-anim-theme-enter-intensity: 0.55;
   --theme-anim-hover: none;
   --theme-anim-hover-name: none;
   --theme-anim-hover-duration: 0ms;
   --theme-anim-hover-easing: ease;
   --theme-anim-hover-intensity: 0;
-  --theme-anim-press: none;
-  --theme-anim-press-name: none;
-  --theme-anim-press-duration: 0ms;
-  --theme-anim-press-easing: ease;
-  --theme-anim-press-intensity: 0;
+  --theme-anim-press: theme-anim-ripple 320ms ease-out 0ms 1 normal both;
+  --theme-anim-press-name: ripple;
+  --theme-anim-press-duration: 320ms;
+  --theme-anim-press-easing: ease-out;
+  --theme-anim-press-intensity: 0.7;
   --theme-anim-focus: none;
   --theme-anim-focus-name: none;
   --theme-anim-focus-duration: 0ms;
@@ -2814,11 +2816,11 @@
   --theme-anim-ambient-duration: 0ms;
   --theme-anim-ambient-easing: ease;
   --theme-anim-ambient-intensity: 0;
-  --theme-anim-theme-enter: none;
-  --theme-anim-theme-enter-name: none;
-  --theme-anim-theme-enter-duration: 0ms;
-  --theme-anim-theme-enter-easing: ease;
-  --theme-anim-theme-enter-intensity: 0;
+  --theme-anim-theme-enter: theme-anim-type-in 900ms steps(24, end) 0ms 1 normal backwards;
+  --theme-anim-theme-enter-name: type-in;
+  --theme-anim-theme-enter-duration: 900ms;
+  --theme-anim-theme-enter-easing: steps(24, end);
+  --theme-anim-theme-enter-intensity: 0.7;
   --theme-anim-hover: none;
   --theme-anim-hover-name: none;
   --theme-anim-hover-duration: 0ms;
@@ -2829,11 +2831,11 @@
   --theme-anim-press-duration: 0ms;
   --theme-anim-press-easing: ease;
   --theme-anim-press-intensity: 0;
-  --theme-anim-focus: none;
-  --theme-anim-focus-name: none;
-  --theme-anim-focus-duration: 0ms;
-  --theme-anim-focus-easing: ease;
-  --theme-anim-focus-intensity: 0;
+  --theme-anim-focus: theme-anim-blink 600ms steps(1, end) 0ms infinite normal none;
+  --theme-anim-focus-name: blink;
+  --theme-anim-focus-duration: 600ms;
+  --theme-anim-focus-easing: steps(1, end);
+  --theme-anim-focus-intensity: 0.8;
   --theme-anim-open: none;
   --theme-anim-open-name: none;
   --theme-anim-open-duration: 0ms;
@@ -3504,11 +3506,11 @@
   --theme-anim-ambient-duration: 0ms;
   --theme-anim-ambient-easing: ease;
   --theme-anim-ambient-intensity: 0;
-  --theme-anim-theme-enter: none;
-  --theme-anim-theme-enter-name: none;
-  --theme-anim-theme-enter-duration: 0ms;
-  --theme-anim-theme-enter-easing: ease;
-  --theme-anim-theme-enter-intensity: 0;
+  --theme-anim-theme-enter: theme-anim-type-in 1100ms steps(32, end) 0ms 1 normal backwards;
+  --theme-anim-theme-enter-name: type-in;
+  --theme-anim-theme-enter-duration: 1100ms;
+  --theme-anim-theme-enter-easing: steps(32, end);
+  --theme-anim-theme-enter-intensity: 0.85;
   --theme-anim-hover: none;
   --theme-anim-hover-name: none;
   --theme-anim-hover-duration: 0ms;
@@ -3534,11 +3536,11 @@
   --theme-anim-close-duration: 0ms;
   --theme-anim-close-easing: ease;
   --theme-anim-close-intensity: 0;
-  --theme-anim-select: none;
-  --theme-anim-select-name: none;
-  --theme-anim-select-duration: 0ms;
-  --theme-anim-select-easing: ease;
-  --theme-anim-select-intensity: 0;
+  --theme-anim-select: theme-anim-marker-flip 280ms steps(4, end) 0ms 1 normal both;
+  --theme-anim-select-name: marker-flip;
+  --theme-anim-select-duration: 280ms;
+  --theme-anim-select-easing: steps(4, end);
+  --theme-anim-select-intensity: 0.8;
   --theme-anim-toggle: none;
   --theme-anim-toggle-name: none;
   --theme-anim-toggle-duration: 0ms;
@@ -3766,31 +3768,31 @@
   --theme-anim-ambient-duration: 0ms;
   --theme-anim-ambient-easing: ease;
   --theme-anim-ambient-intensity: 0;
-  --theme-anim-theme-enter: none;
-  --theme-anim-theme-enter-name: none;
-  --theme-anim-theme-enter-duration: 0ms;
-  --theme-anim-theme-enter-easing: ease;
-  --theme-anim-theme-enter-intensity: 0;
-  --theme-anim-hover: none;
-  --theme-anim-hover-name: none;
-  --theme-anim-hover-duration: 0ms;
-  --theme-anim-hover-easing: ease;
-  --theme-anim-hover-intensity: 0;
-  --theme-anim-press: none;
-  --theme-anim-press-name: none;
-  --theme-anim-press-duration: 0ms;
-  --theme-anim-press-easing: ease;
-  --theme-anim-press-intensity: 0;
+  --theme-anim-theme-enter: theme-anim-window-unfold 560ms ease-out 0ms 1 normal backwards;
+  --theme-anim-theme-enter-name: window-unfold;
+  --theme-anim-theme-enter-duration: 560ms;
+  --theme-anim-theme-enter-easing: ease-out;
+  --theme-anim-theme-enter-intensity: 0.7;
+  --theme-anim-hover: theme-anim-bevel-highlight 180ms ease-out 0ms 1 normal both;
+  --theme-anim-hover-name: bevel-highlight;
+  --theme-anim-hover-duration: 180ms;
+  --theme-anim-hover-easing: ease-out;
+  --theme-anim-hover-intensity: 0.6;
+  --theme-anim-press: theme-anim-bevel-press 140ms ease-out 0ms 1 normal both;
+  --theme-anim-press-name: bevel-press;
+  --theme-anim-press-duration: 140ms;
+  --theme-anim-press-easing: ease-out;
+  --theme-anim-press-intensity: 0.65;
   --theme-anim-focus: none;
   --theme-anim-focus-name: none;
   --theme-anim-focus-duration: 0ms;
   --theme-anim-focus-easing: ease;
   --theme-anim-focus-intensity: 0;
-  --theme-anim-open: none;
-  --theme-anim-open-name: none;
-  --theme-anim-open-duration: 0ms;
-  --theme-anim-open-easing: ease;
-  --theme-anim-open-intensity: 0;
+  --theme-anim-open: theme-anim-window-unfold 420ms ease-out 0ms 1 normal backwards;
+  --theme-anim-open-name: window-unfold;
+  --theme-anim-open-duration: 420ms;
+  --theme-anim-open-easing: ease-out;
+  --theme-anim-open-intensity: 0.8;
   --theme-anim-close: none;
   --theme-anim-close-name: none;
   --theme-anim-close-duration: 0ms;
@@ -4156,16 +4158,16 @@
   --theme-living-glyph: #b8b0e8;
   --theme-living-effects: none;
   --theme-living-resting: none;
-  --theme-anim-ambient: none;
-  --theme-anim-ambient-name: none;
-  --theme-anim-ambient-duration: 0ms;
-  --theme-anim-ambient-easing: ease;
-  --theme-anim-ambient-intensity: 0;
-  --theme-anim-theme-enter: none;
-  --theme-anim-theme-enter-name: none;
-  --theme-anim-theme-enter-duration: 0ms;
-  --theme-anim-theme-enter-easing: ease;
-  --theme-anim-theme-enter-intensity: 0;
+  --theme-anim-ambient: theme-anim-raster-bar 9s linear 0ms infinite normal none;
+  --theme-anim-ambient-name: raster-bar;
+  --theme-anim-ambient-duration: 9s;
+  --theme-anim-ambient-easing: linear;
+  --theme-anim-ambient-intensity: 0.4;
+  --theme-anim-theme-enter: theme-anim-load-stripes 1000ms steps(10, end) 0ms 1 normal backwards;
+  --theme-anim-theme-enter-name: load-stripes;
+  --theme-anim-theme-enter-duration: 1000ms;
+  --theme-anim-theme-enter-easing: steps(10, end);
+  --theme-anim-theme-enter-intensity: 0.85;
   --theme-anim-hover: none;
   --theme-anim-hover-name: none;
   --theme-anim-hover-duration: 0ms;
@@ -4761,11 +4763,11 @@
   --theme-anim-theme-enter-duration: 0ms;
   --theme-anim-theme-enter-easing: ease;
   --theme-anim-theme-enter-intensity: 0;
-  --theme-anim-hover: none;
-  --theme-anim-hover-name: none;
-  --theme-anim-hover-duration: 0ms;
+  --theme-anim-hover: theme-anim-glow-bloom 600ms ease 0ms 1 normal both;
+  --theme-anim-hover-name: glow-bloom;
+  --theme-anim-hover-duration: 600ms;
   --theme-anim-hover-easing: ease;
-  --theme-anim-hover-intensity: 0;
+  --theme-anim-hover-intensity: 0.35;
   --theme-anim-press: none;
   --theme-anim-press-name: none;
   --theme-anim-press-duration: 0ms;
@@ -4776,11 +4778,11 @@
   --theme-anim-focus-duration: 0ms;
   --theme-anim-focus-easing: ease;
   --theme-anim-focus-intensity: 0;
-  --theme-anim-open: none;
-  --theme-anim-open-name: none;
-  --theme-anim-open-duration: 0ms;
-  --theme-anim-open-easing: ease;
-  --theme-anim-open-intensity: 0;
+  --theme-anim-open: theme-anim-glass-sheen 700ms ease-out 0ms 1 normal backwards;
+  --theme-anim-open-name: glass-sheen;
+  --theme-anim-open-duration: 700ms;
+  --theme-anim-open-easing: ease-out;
+  --theme-anim-open-intensity: 0.55;
   --theme-anim-close: none;
   --theme-anim-close-name: none;
   --theme-anim-close-duration: 0ms;
@@ -5159,16 +5161,16 @@
   --theme-anim-theme-enter-duration: 0ms;
   --theme-anim-theme-enter-easing: ease;
   --theme-anim-theme-enter-intensity: 0;
-  --theme-anim-hover: none;
-  --theme-anim-hover-name: none;
-  --theme-anim-hover-duration: 0ms;
-  --theme-anim-hover-easing: ease;
-  --theme-anim-hover-intensity: 0;
-  --theme-anim-press: none;
-  --theme-anim-press-name: none;
-  --theme-anim-press-duration: 0ms;
-  --theme-anim-press-easing: ease;
-  --theme-anim-press-intensity: 0;
+  --theme-anim-hover: theme-anim-vu-bounce 420ms ease-out 0ms 1 normal both;
+  --theme-anim-hover-name: vu-bounce;
+  --theme-anim-hover-duration: 420ms;
+  --theme-anim-hover-easing: ease-out;
+  --theme-anim-hover-intensity: 0.75;
+  --theme-anim-press: theme-anim-bevel-press 110ms ease-in 0ms 1 normal both;
+  --theme-anim-press-name: bevel-press;
+  --theme-anim-press-duration: 110ms;
+  --theme-anim-press-easing: ease-in;
+  --theme-anim-press-intensity: 0.85;
   --theme-anim-focus: none;
   --theme-anim-focus-name: none;
   --theme-anim-focus-duration: 0ms;
@@ -5348,11 +5350,11 @@
   --theme-living-glyph: #d6f4ff;
   --theme-living-effects: none;
   --theme-living-resting: none;
-  --theme-anim-ambient: none;
-  --theme-anim-ambient-name: none;
-  --theme-anim-ambient-duration: 0ms;
-  --theme-anim-ambient-easing: ease;
-  --theme-anim-ambient-intensity: 0;
+  --theme-anim-ambient: theme-anim-radar-sweep 14s linear 0ms infinite normal none;
+  --theme-anim-ambient-name: radar-sweep;
+  --theme-anim-ambient-duration: 14s;
+  --theme-anim-ambient-easing: linear;
+  --theme-anim-ambient-intensity: 0.3;
   --theme-anim-theme-enter: none;
   --theme-anim-theme-enter-name: none;
   --theme-anim-theme-enter-duration: 0ms;
@@ -5368,16 +5370,16 @@
   --theme-anim-press-duration: 0ms;
   --theme-anim-press-easing: ease;
   --theme-anim-press-intensity: 0;
-  --theme-anim-focus: none;
-  --theme-anim-focus-name: none;
-  --theme-anim-focus-duration: 0ms;
-  --theme-anim-focus-easing: ease;
-  --theme-anim-focus-intensity: 0;
-  --theme-anim-open: none;
-  --theme-anim-open-name: none;
-  --theme-anim-open-duration: 0ms;
-  --theme-anim-open-easing: ease;
-  --theme-anim-open-intensity: 0;
+  --theme-anim-focus: theme-anim-reticle-crawl 600ms linear 0ms infinite normal none;
+  --theme-anim-focus-name: reticle-crawl;
+  --theme-anim-focus-duration: 600ms;
+  --theme-anim-focus-easing: linear;
+  --theme-anim-focus-intensity: 0.5;
+  --theme-anim-open: theme-anim-sweep-in 640ms ease-out 0ms 1 normal backwards;
+  --theme-anim-open-name: sweep-in;
+  --theme-anim-open-duration: 640ms;
+  --theme-anim-open-easing: ease-out;
+  --theme-anim-open-intensity: 0.75;
   --theme-anim-close: none;
   --theme-anim-close-name: none;
   --theme-anim-close-duration: 0ms;
@@ -5552,16 +5554,16 @@
   --theme-anim-ambient-duration: 0ms;
   --theme-anim-ambient-easing: ease;
   --theme-anim-ambient-intensity: 0;
-  --theme-anim-theme-enter: none;
-  --theme-anim-theme-enter-name: none;
-  --theme-anim-theme-enter-duration: 0ms;
-  --theme-anim-theme-enter-easing: ease;
-  --theme-anim-theme-enter-intensity: 0;
-  --theme-anim-hover: none;
-  --theme-anim-hover-name: none;
-  --theme-anim-hover-duration: 0ms;
-  --theme-anim-hover-easing: ease;
-  --theme-anim-hover-intensity: 0;
+  --theme-anim-theme-enter: theme-anim-tide-in 950ms ease-out 0ms 1 normal backwards;
+  --theme-anim-theme-enter-name: tide-in;
+  --theme-anim-theme-enter-duration: 950ms;
+  --theme-anim-theme-enter-easing: ease-out;
+  --theme-anim-theme-enter-intensity: 0.75;
+  --theme-anim-hover: theme-anim-wave-sway 560ms ease-in-out 0ms 1 normal both;
+  --theme-anim-hover-name: wave-sway;
+  --theme-anim-hover-duration: 560ms;
+  --theme-anim-hover-easing: ease-in-out;
+  --theme-anim-hover-intensity: 0.55;
   --theme-anim-press: none;
   --theme-anim-press-name: none;
   --theme-anim-press-duration: 0ms;
@@ -5748,16 +5750,16 @@
   --theme-anim-ambient-duration: 0ms;
   --theme-anim-ambient-easing: ease;
   --theme-anim-ambient-intensity: 0;
-  --theme-anim-theme-enter: none;
-  --theme-anim-theme-enter-name: none;
-  --theme-anim-theme-enter-duration: 0ms;
-  --theme-anim-theme-enter-easing: ease;
-  --theme-anim-theme-enter-intensity: 0;
-  --theme-anim-hover: none;
-  --theme-anim-hover-name: none;
-  --theme-anim-hover-duration: 0ms;
-  --theme-anim-hover-easing: ease;
-  --theme-anim-hover-intensity: 0;
+  --theme-anim-theme-enter: theme-anim-grid-pop 420ms steps(4, end) 0ms 1 normal backwards;
+  --theme-anim-theme-enter-name: grid-pop;
+  --theme-anim-theme-enter-duration: 420ms;
+  --theme-anim-theme-enter-easing: steps(4, end);
+  --theme-anim-theme-enter-intensity: 0.85;
+  --theme-anim-hover: theme-anim-blink 360ms steps(1, end) 0ms 2 normal both;
+  --theme-anim-hover-name: blink;
+  --theme-anim-hover-duration: 360ms;
+  --theme-anim-hover-easing: steps(1, end);
+  --theme-anim-hover-intensity: 0.6;
   --theme-anim-press: none;
   --theme-anim-press-name: none;
   --theme-anim-press-duration: 0ms;
@@ -5778,11 +5780,11 @@
   --theme-anim-close-duration: 0ms;
   --theme-anim-close-easing: ease;
   --theme-anim-close-intensity: 0;
-  --theme-anim-select: none;
-  --theme-anim-select-name: none;
-  --theme-anim-select-duration: 0ms;
-  --theme-anim-select-easing: ease;
-  --theme-anim-select-intensity: 0;
+  --theme-anim-select: theme-anim-blink 480ms steps(1, end) 0ms 2 normal both;
+  --theme-anim-select-name: blink;
+  --theme-anim-select-duration: 480ms;
+  --theme-anim-select-easing: steps(1, end);
+  --theme-anim-select-intensity: 0.8;
   --theme-anim-toggle: none;
   --theme-anim-toggle-name: none;
   --theme-anim-toggle-duration: 0ms;
@@ -5977,11 +5979,11 @@
   --theme-anim-close-duration: 0ms;
   --theme-anim-close-easing: ease;
   --theme-anim-close-intensity: 0;
-  --theme-anim-select: none;
-  --theme-anim-select-name: none;
-  --theme-anim-select-duration: 0ms;
-  --theme-anim-select-easing: ease;
-  --theme-anim-select-intensity: 0;
+  --theme-anim-select: theme-anim-soft-pulse 360ms ease-out 0ms 1 normal both;
+  --theme-anim-select-name: soft-pulse;
+  --theme-anim-select-duration: 360ms;
+  --theme-anim-select-easing: ease-out;
+  --theme-anim-select-intensity: 0.7;
   --theme-anim-toggle: none;
   --theme-anim-toggle-name: none;
   --theme-anim-toggle-duration: 0ms;
@@ -6146,16 +6148,16 @@
   --theme-anim-ambient-duration: 0ms;
   --theme-anim-ambient-easing: ease;
   --theme-anim-ambient-intensity: 0;
-  --theme-anim-theme-enter: none;
-  --theme-anim-theme-enter-name: none;
-  --theme-anim-theme-enter-duration: 0ms;
-  --theme-anim-theme-enter-easing: ease;
-  --theme-anim-theme-enter-intensity: 0;
-  --theme-anim-hover: none;
-  --theme-anim-hover-name: none;
-  --theme-anim-hover-duration: 0ms;
-  --theme-anim-hover-easing: ease;
-  --theme-anim-hover-intensity: 0;
+  --theme-anim-theme-enter: theme-anim-pattern-settle 800ms steps(8, end) 0ms 1 normal backwards;
+  --theme-anim-theme-enter-name: pattern-settle;
+  --theme-anim-theme-enter-duration: 800ms;
+  --theme-anim-theme-enter-easing: steps(8, end);
+  --theme-anim-theme-enter-intensity: 0.6;
+  --theme-anim-hover: theme-anim-accent-slide 220ms ease-out 0ms 1 normal both;
+  --theme-anim-hover-name: accent-slide;
+  --theme-anim-hover-duration: 220ms;
+  --theme-anim-hover-easing: ease-out;
+  --theme-anim-hover-intensity: 0.5;
   --theme-anim-press: none;
   --theme-anim-press-name: none;
   --theme-anim-press-duration: 0ms;
@@ -6344,21 +6346,21 @@
   --theme-anim-ambient-duration: 0ms;
   --theme-anim-ambient-easing: ease;
   --theme-anim-ambient-intensity: 0;
-  --theme-anim-theme-enter: none;
-  --theme-anim-theme-enter-name: none;
-  --theme-anim-theme-enter-duration: 0ms;
-  --theme-anim-theme-enter-easing: ease;
-  --theme-anim-theme-enter-intensity: 0;
+  --theme-anim-theme-enter: theme-anim-load-stripes 760ms steps(12, end) 0ms 1 normal backwards;
+  --theme-anim-theme-enter-name: load-stripes;
+  --theme-anim-theme-enter-duration: 760ms;
+  --theme-anim-theme-enter-easing: steps(12, end);
+  --theme-anim-theme-enter-intensity: 0.7;
   --theme-anim-hover: none;
   --theme-anim-hover-name: none;
   --theme-anim-hover-duration: 0ms;
   --theme-anim-hover-easing: ease;
   --theme-anim-hover-intensity: 0;
-  --theme-anim-press: none;
-  --theme-anim-press-name: none;
-  --theme-anim-press-duration: 0ms;
-  --theme-anim-press-easing: ease;
-  --theme-anim-press-intensity: 0;
+  --theme-anim-press: theme-anim-bevel-press 80ms steps(2, end) 0ms 1 normal both;
+  --theme-anim-press-name: bevel-press;
+  --theme-anim-press-duration: 80ms;
+  --theme-anim-press-easing: steps(2, end);
+  --theme-anim-press-intensity: 0.95;
   --theme-anim-focus: none;
   --theme-anim-focus-name: none;
   --theme-anim-focus-duration: 0ms;
@@ -6543,21 +6545,21 @@
   --theme-anim-ambient-duration: 0ms;
   --theme-anim-ambient-easing: ease;
   --theme-anim-ambient-intensity: 0;
-  --theme-anim-theme-enter: none;
-  --theme-anim-theme-enter-name: none;
-  --theme-anim-theme-enter-duration: 0ms;
-  --theme-anim-theme-enter-easing: ease;
-  --theme-anim-theme-enter-intensity: 0;
+  --theme-anim-theme-enter: theme-anim-panel-drop 620ms ease-out 0ms 1 normal backwards;
+  --theme-anim-theme-enter-name: panel-drop;
+  --theme-anim-theme-enter-duration: 620ms;
+  --theme-anim-theme-enter-easing: ease-out;
+  --theme-anim-theme-enter-intensity: 0.85;
   --theme-anim-hover: none;
   --theme-anim-hover-name: none;
   --theme-anim-hover-duration: 0ms;
   --theme-anim-hover-easing: ease;
   --theme-anim-hover-intensity: 0;
-  --theme-anim-press: none;
-  --theme-anim-press-name: none;
-  --theme-anim-press-duration: 0ms;
-  --theme-anim-press-easing: ease;
-  --theme-anim-press-intensity: 0;
+  --theme-anim-press: theme-anim-bevel-press 90ms steps(2, end) 0ms 1 normal both;
+  --theme-anim-press-name: bevel-press;
+  --theme-anim-press-duration: 90ms;
+  --theme-anim-press-easing: steps(2, end);
+  --theme-anim-press-intensity: 1;
   --theme-anim-focus: none;
   --theme-anim-focus-name: none;
   --theme-anim-focus-duration: 0ms;
@@ -6737,16 +6739,16 @@
   --theme-living-glyph: #ffffff;
   --theme-living-effects: none;
   --theme-living-resting: none;
-  --theme-anim-ambient: none;
-  --theme-anim-ambient-name: none;
-  --theme-anim-ambient-duration: 0ms;
-  --theme-anim-ambient-easing: ease;
-  --theme-anim-ambient-intensity: 0;
-  --theme-anim-theme-enter: none;
-  --theme-anim-theme-enter-name: none;
-  --theme-anim-theme-enter-duration: 0ms;
-  --theme-anim-theme-enter-easing: ease;
-  --theme-anim-theme-enter-intensity: 0;
+  --theme-anim-ambient: theme-anim-dither-shimmer 5s steps(4, end) 0ms infinite normal none;
+  --theme-anim-ambient-name: dither-shimmer;
+  --theme-anim-ambient-duration: 5s;
+  --theme-anim-ambient-easing: steps(4, end);
+  --theme-anim-ambient-intensity: 0.35;
+  --theme-anim-theme-enter: theme-anim-workbench-open 640ms steps(6, end) 0ms 1 normal backwards;
+  --theme-anim-theme-enter-name: workbench-open;
+  --theme-anim-theme-enter-duration: 640ms;
+  --theme-anim-theme-enter-easing: steps(6, end);
+  --theme-anim-theme-enter-intensity: 0.8;
   --theme-anim-hover: none;
   --theme-anim-hover-name: none;
   --theme-anim-hover-duration: 0ms;
@@ -6971,11 +6973,11 @@
   --theme-anim-close-duration: 0ms;
   --theme-anim-close-easing: ease;
   --theme-anim-close-intensity: 0;
-  --theme-anim-select: none;
-  --theme-anim-select-name: none;
-  --theme-anim-select-duration: 0ms;
-  --theme-anim-select-easing: ease;
-  --theme-anim-select-intensity: 0;
+  --theme-anim-select: theme-anim-soft-pulse 480ms ease-in-out 0ms 1 normal both;
+  --theme-anim-select-name: soft-pulse;
+  --theme-anim-select-duration: 480ms;
+  --theme-anim-select-easing: ease-in-out;
+  --theme-anim-select-intensity: 0.5;
   --theme-anim-toggle: none;
   --theme-anim-toggle-name: none;
   --theme-anim-toggle-duration: 0ms;
@@ -7134,26 +7136,26 @@
   --theme-living-glyph: #fcfcfc;
   --theme-living-effects: none;
   --theme-living-resting: none;
-  --theme-anim-ambient: none;
-  --theme-anim-ambient-name: none;
-  --theme-anim-ambient-duration: 0ms;
-  --theme-anim-ambient-easing: ease;
-  --theme-anim-ambient-intensity: 0;
+  --theme-anim-ambient: theme-anim-scanline-drift 11s linear 0ms infinite normal none;
+  --theme-anim-ambient-name: scanline-drift;
+  --theme-anim-ambient-duration: 11s;
+  --theme-anim-ambient-easing: linear;
+  --theme-anim-ambient-intensity: 0.3;
   --theme-anim-theme-enter: none;
   --theme-anim-theme-enter-name: none;
   --theme-anim-theme-enter-duration: 0ms;
   --theme-anim-theme-enter-easing: ease;
   --theme-anim-theme-enter-intensity: 0;
-  --theme-anim-hover: none;
-  --theme-anim-hover-name: none;
-  --theme-anim-hover-duration: 0ms;
-  --theme-anim-hover-easing: ease;
-  --theme-anim-hover-intensity: 0;
-  --theme-anim-press: none;
-  --theme-anim-press-name: none;
-  --theme-anim-press-duration: 0ms;
-  --theme-anim-press-easing: ease;
-  --theme-anim-press-intensity: 0;
+  --theme-anim-hover: theme-anim-blink 300ms steps(1, end) 0ms 3 normal both;
+  --theme-anim-hover-name: blink;
+  --theme-anim-hover-duration: 300ms;
+  --theme-anim-hover-easing: steps(1, end);
+  --theme-anim-hover-intensity: 0.9;
+  --theme-anim-press: theme-anim-bevel-press 100ms steps(2, end) 0ms 1 normal both;
+  --theme-anim-press-name: bevel-press;
+  --theme-anim-press-duration: 100ms;
+  --theme-anim-press-easing: steps(2, end);
+  --theme-anim-press-intensity: 0.7;
   --theme-anim-focus: none;
   --theme-anim-focus-name: none;
   --theme-anim-focus-duration: 0ms;
@@ -7338,16 +7340,16 @@
   --theme-anim-ambient-duration: 0ms;
   --theme-anim-ambient-easing: ease;
   --theme-anim-ambient-intensity: 0;
-  --theme-anim-theme-enter: none;
-  --theme-anim-theme-enter-name: none;
-  --theme-anim-theme-enter-duration: 0ms;
-  --theme-anim-theme-enter-easing: ease;
-  --theme-anim-theme-enter-intensity: 0;
-  --theme-anim-hover: none;
-  --theme-anim-hover-name: none;
-  --theme-anim-hover-duration: 0ms;
-  --theme-anim-hover-easing: ease;
-  --theme-anim-hover-intensity: 0;
+  --theme-anim-theme-enter: theme-anim-chip-boot 700ms steps(5, end) 0ms 1 normal backwards;
+  --theme-anim-theme-enter-name: chip-boot;
+  --theme-anim-theme-enter-duration: 700ms;
+  --theme-anim-theme-enter-easing: steps(5, end);
+  --theme-anim-theme-enter-intensity: 0.8;
+  --theme-anim-hover: theme-anim-accent-slide 200ms ease-out 0ms 1 normal both;
+  --theme-anim-hover-name: accent-slide;
+  --theme-anim-hover-duration: 200ms;
+  --theme-anim-hover-easing: ease-out;
+  --theme-anim-hover-intensity: 0.65;
   --theme-anim-press: none;
   --theme-anim-press-name: none;
   --theme-anim-press-duration: 0ms;
@@ -7531,21 +7533,21 @@
   --theme-living-glyph: #f2f4f8;
   --theme-living-effects: none;
   --theme-living-resting: none;
-  --theme-anim-ambient: none;
-  --theme-anim-ambient-name: none;
-  --theme-anim-ambient-duration: 0ms;
-  --theme-anim-ambient-easing: ease;
-  --theme-anim-ambient-intensity: 0;
+  --theme-anim-ambient: theme-anim-dot-drift 16s linear 0ms infinite normal none;
+  --theme-anim-ambient-name: dot-drift;
+  --theme-anim-ambient-duration: 16s;
+  --theme-anim-ambient-easing: linear;
+  --theme-anim-ambient-intensity: 0.35;
   --theme-anim-theme-enter: none;
   --theme-anim-theme-enter-name: none;
   --theme-anim-theme-enter-duration: 0ms;
   --theme-anim-theme-enter-easing: ease;
   --theme-anim-theme-enter-intensity: 0;
-  --theme-anim-hover: none;
-  --theme-anim-hover-name: none;
-  --theme-anim-hover-duration: 0ms;
-  --theme-anim-hover-easing: ease;
-  --theme-anim-hover-intensity: 0;
+  --theme-anim-hover: theme-anim-glow-bloom 300ms ease-out 0ms 1 normal both;
+  --theme-anim-hover-name: glow-bloom;
+  --theme-anim-hover-duration: 300ms;
+  --theme-anim-hover-easing: ease-out;
+  --theme-anim-hover-intensity: 0.55;
   --theme-anim-press: none;
   --theme-anim-press-name: none;
   --theme-anim-press-duration: 0ms;
@@ -7566,11 +7568,11 @@
   --theme-anim-close-duration: 0ms;
   --theme-anim-close-easing: ease;
   --theme-anim-close-intensity: 0;
-  --theme-anim-select: none;
-  --theme-anim-select-name: none;
-  --theme-anim-select-duration: 0ms;
-  --theme-anim-select-easing: ease;
-  --theme-anim-select-intensity: 0;
+  --theme-anim-select: theme-anim-accent-flash 420ms ease-out 0ms 1 normal both;
+  --theme-anim-select-name: accent-flash;
+  --theme-anim-select-duration: 420ms;
+  --theme-anim-select-easing: ease-out;
+  --theme-anim-select-intensity: 0.85;
   --theme-anim-toggle: none;
   --theme-anim-toggle-name: none;
   --theme-anim-toggle-duration: 0ms;
@@ -7615,45 +7617,6 @@
   --theme-on-positive:var(--accent-ink); --theme-on-info:var(--on-cyan);
   --theme-on-highlight:var(--on-pink);
 }
-/* vendored font faces (each theme's preferred slug). */
-@font-face{font-family:"GohuFont";font-style:normal;font-weight:400;font-display:swap;src:url("../../fonts/gohufont-uni-14.woff2") format("woff2");}
-@font-face{font-family:"BigBlueTerm437 Nerd Font Mono";font-style:normal;font-weight:400;font-display:swap;src:url("../../fonts/bigblueterm-regular.woff2") format("woff2");}
-@font-face{font-family:"ShureTechMono Nerd Font Mono";font-style:normal;font-weight:400;font-display:swap;src:url("../../fonts/shuretechmono-regular.woff2") format("woff2");}
-@font-face{font-family:"ProggyClean Nerd Font Mono";font-style:normal;font-weight:400;font-display:swap;src:url("../../fonts/proggyclean-regular.woff2") format("woff2");}
-@font-face{font-family:"3270 Nerd Font Mono";font-style:normal;font-weight:400;font-display:swap;src:url("../../fonts/3270-regular.woff2") format("woff2");}
-@font-face{font-family:"Lekton Nerd Font Mono";font-style:normal;font-weight:400;font-display:swap;src:url("../../fonts/lekton-regular.woff2") format("woff2");}
-@font-face{font-family:"Lekton Nerd Font Mono";font-style:normal;font-weight:700;font-display:swap;src:url("../../fonts/lekton-bold.woff2") format("woff2");}
-@font-face{font-family:"DaddyTimeMono Nerd Font Mono";font-style:normal;font-weight:400;font-display:swap;src:url("../../fonts/daddytimemono-regular.woff2") format("woff2");}
-@font-face{font-family:"Hack Nerd Font Mono";font-style:normal;font-weight:400;font-display:swap;src:url("../../fonts/hack-regular.woff2") format("woff2");}
-@font-face{font-family:"Hack Nerd Font Mono";font-style:normal;font-weight:700;font-display:swap;src:url("../../fonts/hack-bold.woff2") format("woff2");}
-@font-face{font-family:"FantasqueSansM Nerd Font Mono";font-style:normal;font-weight:400;font-display:swap;src:url("../../fonts/fantasquesansm-regular.woff2") format("woff2");}
-@font-face{font-family:"FantasqueSansM Nerd Font Mono";font-style:normal;font-weight:700;font-display:swap;src:url("../../fonts/fantasquesansm-bold.woff2") format("woff2");}
-@font-face{font-family:"Mononoki Nerd Font Mono";font-style:normal;font-weight:400;font-display:swap;src:url("../../fonts/mononoki-regular.woff2") format("woff2");}
-@font-face{font-family:"Mononoki Nerd Font Mono";font-style:normal;font-weight:700;font-display:swap;src:url("../../fonts/mononoki-bold.woff2") format("woff2");}
-@font-face{font-family:"HeavyData Nerd Font";font-style:normal;font-weight:400;font-display:swap;src:url("../../fonts/heavydata-regular.woff2") format("woff2");}
-@font-face{font-family:"DepartureMono Nerd Font Mono";font-style:normal;font-weight:400;font-display:swap;src:url("../../fonts/departuremono-regular.woff2") format("woff2");}
-@font-face{font-family:"Monoid Nerd Font Mono";font-style:normal;font-weight:400;font-display:swap;src:url("../../fonts/monoid-regular.woff2") format("woff2");}
-@font-face{font-family:"Monoid Nerd Font Mono";font-style:normal;font-weight:700;font-display:swap;src:url("../../fonts/monoid-bold.woff2") format("woff2");}
-@font-face{font-family:"Symbols Nerd Font Mono";font-style:normal;font-weight:400;font-display:swap;src:url("../../fonts/symbols-regular.woff2") format("woff2");}
-/* font follows theme: data-font is the resolved slug (locked
-   cookie font, else theme-preferred). symbols fallback-only.
-   only --font-mono remaps: --font-display is project-authored
-   (hub headings are bigblueterm by design) and a theme pick
-   must not silently reface every heading on the site. */
-:root[data-font="gohu"]{--font-mono:"GohuFont","Symbols Nerd Font Mono",ui-monospace,Menlo,Consolas,monospace}
-:root[data-font="bigblueterm"]{--font-mono:"BigBlueTerm437 Nerd Font Mono","Symbols Nerd Font Mono",ui-monospace,Menlo,Consolas,monospace}
-:root[data-font="shuretechmono"]{--font-mono:"ShureTechMono Nerd Font Mono","Symbols Nerd Font Mono",ui-monospace,Menlo,Consolas,monospace}
-:root[data-font="proggyclean"]{--font-mono:"ProggyClean Nerd Font Mono","Symbols Nerd Font Mono",ui-monospace,Menlo,Consolas,monospace}
-:root[data-font="3270"]{--font-mono:"3270 Nerd Font Mono","Symbols Nerd Font Mono",ui-monospace,Menlo,Consolas,monospace}
-:root[data-font="lekton"]{--font-mono:"Lekton Nerd Font Mono","Symbols Nerd Font Mono",ui-monospace,Menlo,Consolas,monospace}
-:root[data-font="daddytimemono"]{--font-mono:"DaddyTimeMono Nerd Font Mono","Symbols Nerd Font Mono",ui-monospace,Menlo,Consolas,monospace}
-:root[data-font="hack"]{--font-mono:"Hack Nerd Font Mono","Symbols Nerd Font Mono",ui-monospace,Menlo,Consolas,monospace}
-:root[data-font="fantasquesansm"]{--font-mono:"FantasqueSansM Nerd Font Mono","Symbols Nerd Font Mono",ui-monospace,Menlo,Consolas,monospace}
-:root[data-font="mononoki"]{--font-mono:"Mononoki Nerd Font Mono","Symbols Nerd Font Mono",ui-monospace,Menlo,Consolas,monospace}
-:root[data-font="heavydata"]{--font-mono:"HeavyData Nerd Font","Symbols Nerd Font Mono",ui-monospace,Menlo,Consolas,monospace}
-:root[data-font="departuremono"]{--font-mono:"DepartureMono Nerd Font Mono","Symbols Nerd Font Mono",ui-monospace,Menlo,Consolas,monospace}
-:root[data-font="monoid"]{--font-mono:"Monoid Nerd Font Mono","Symbols Nerd Font Mono",ui-monospace,Menlo,Consolas,monospace}
-:root[data-font="system"]{--font-mono:Arial,Helvetica,sans-serif;}
 /* structure layer: a theme is a reskin, so structure tokens land
    on the shared chrome, not just colors. --border is the legacy
    shorthand properties consume (border:var(--border)); it speaks
@@ -7680,10 +7643,89 @@ body{background:var(--bg);color:var(--ink);}
 .casu-pet:hover{opacity:1;}
 
 
+/* ==== font layer: fonts/fonts.css from ozmos343/themes, verbatim ==== */
+/* fonts.css — generated by tools/subset-fonts.py in
+   ozmos343/themes (dec 16 2026, fonts everywhere;
+   generalizes the blog dec 15 font-jump fix). subset
+   faces (5-42kb, latin+symbols, unicode-range) first
+   in every stack; glyphs outside the range fall
+   through to the full vendored face (~1mb, downloads
+   only if actually set), then a metric-matched local
+   fallback, then ui-monospace. regenerate, don't
+   hand-edit. no external font loads, ever. */
+@font-face{font-family:"GohuFont";font-style:normal;font-weight:400;font-display:swap;src:url("../../fonts/gohufont-uni-14.woff2") format("woff2");}
+@font-face{font-family:"GohuFont Fallback";src:local("SF Mono"),local("Menlo"),local("Consolas"),local("Liberation Mono"),local("DejaVu Sans Mono");size-adjust:95.2%;ascent-override:82.6%;descent-override:22.5%;line-gap-override:0%}
+@font-face{font-family:"BigBlueTerm437 Nerd Font Mono Subset";font-style:normal;font-weight:400;font-display:swap;src:url("../../fonts/bigblueterm-regular-subset.woff2") format("woff2");unicode-range:U+0000-036F,U+1E00-1EFF,U+2000-20BF,U+2100-214F,U+2190-23FF,U+2460-27BF,U+2B00-2BFF,U+3000-303F,U+FE00-FE0F,U+FE20-FE2F,U+FF00-FFEF}
+@font-face{font-family:"BigBlueTerm437 Nerd Font Mono";font-style:normal;font-weight:400;font-display:swap;src:url("../../fonts/bigblueterm-regular.woff2") format("woff2");}
+@font-face{font-family:"BigBlueTerm437 Nerd Font Mono Fallback";src:local("SF Mono"),local("Menlo"),local("Consolas"),local("Liberation Mono"),local("DejaVu Sans Mono");size-adjust:111.1%;ascent-override:75.0%;descent-override:15.0%;line-gap-override:0%}
+@font-face{font-family:"ShureTechMono Nerd Font Mono Subset";font-style:normal;font-weight:400;font-display:swap;src:url("../../fonts/shuretechmono-regular-subset.woff2") format("woff2");unicode-range:U+0000-036F,U+1E00-1EFF,U+2000-20BF,U+2100-214F,U+2190-23FF,U+2460-27BF,U+2B00-2BFF,U+3000-303F,U+FE00-FE0F,U+FE20-FE2F,U+FF00-FFEF}
+@font-face{font-family:"ShureTechMono Nerd Font Mono";font-style:normal;font-weight:400;font-display:swap;src:url("../../fonts/shuretechmono-regular.woff2") format("woff2");}
+@font-face{font-family:"ShureTechMono Nerd Font Mono Fallback";src:local("SF Mono"),local("Menlo"),local("Consolas"),local("Liberation Mono"),local("DejaVu Sans Mono");size-adjust:90.0%;ascent-override:98.3%;descent-override:26.9%;line-gap-override:0%}
+@font-face{font-family:"ProggyClean Nerd Font Mono Subset";font-style:normal;font-weight:400;font-display:swap;src:url("../../fonts/proggyclean-regular-subset.woff2") format("woff2");unicode-range:U+0000-036F,U+1E00-1EFF,U+2000-20BF,U+2100-214F,U+2190-23FF,U+2460-27BF,U+2B00-2BFF,U+3000-303F,U+FE00-FE0F,U+FE20-FE2F,U+FF00-FFEF}
+@font-face{font-family:"ProggyClean Nerd Font Mono";font-style:normal;font-weight:400;font-display:swap;src:url("../../fonts/proggyclean-regular.woff2") format("woff2");}
+@font-face{font-family:"ProggyClean Nerd Font Mono Fallback";src:local("SF Mono"),local("Menlo"),local("Consolas"),local("Liberation Mono"),local("DejaVu Sans Mono");size-adjust:72.9%;ascent-override:85.7%;descent-override:25.7%;line-gap-override:0%}
+@font-face{font-family:"3270 Nerd Font Mono Subset";font-style:normal;font-weight:400;font-display:swap;src:url("../../fonts/3270-regular-subset.woff2") format("woff2");unicode-range:U+0000-036F,U+1E00-1EFF,U+2000-20BF,U+2100-214F,U+2190-23FF,U+2460-27BF,U+2B00-2BFF,U+3000-303F,U+FE00-FE0F,U+FE20-FE2F,U+FF00-FFEF}
+@font-face{font-family:"3270 Nerd Font Mono";font-style:normal;font-weight:400;font-display:swap;src:url("../../fonts/3270-regular.woff2") format("woff2");}
+@font-face{font-family:"3270 Nerd Font Mono Fallback";src:local("SF Mono"),local("Menlo"),local("Consolas"),local("Liberation Mono"),local("DejaVu Sans Mono");size-adjust:90.0%;ascent-override:94.6%;descent-override:26.5%;line-gap-override:0%}
+@font-face{font-family:"Lekton Nerd Font Mono Subset";font-style:normal;font-weight:400;font-display:swap;src:url("../../fonts/lekton-regular-subset.woff2") format("woff2");unicode-range:U+0000-036F,U+1E00-1EFF,U+2000-20BF,U+2100-214F,U+2190-23FF,U+2460-27BF,U+2B00-2BFF,U+3000-303F,U+FE00-FE0F,U+FE20-FE2F,U+FF00-FFEF}
+@font-face{font-family:"Lekton Nerd Font Mono";font-style:normal;font-weight:400;font-display:swap;src:url("../../fonts/lekton-regular.woff2") format("woff2");}
+@font-face{font-family:"Lekton Nerd Font Mono Subset";font-style:normal;font-weight:700;font-display:swap;src:url("../../fonts/lekton-bold-subset.woff2") format("woff2");unicode-range:U+0000-036F,U+1E00-1EFF,U+2000-20BF,U+2100-214F,U+2190-23FF,U+2460-27BF,U+2B00-2BFF,U+3000-303F,U+FE00-FE0F,U+FE20-FE2F,U+FF00-FFEF}
+@font-face{font-family:"Lekton Nerd Font Mono";font-style:normal;font-weight:700;font-display:swap;src:url("../../fonts/lekton-bold.woff2") format("woff2");}
+@font-face{font-family:"Lekton Nerd Font Mono Fallback";src:local("SF Mono"),local("Menlo"),local("Consolas"),local("Liberation Mono"),local("DejaVu Sans Mono");size-adjust:83.3%;ascent-override:90.0%;descent-override:30.0%;line-gap-override:0%}
+@font-face{font-family:"DaddyTimeMono Nerd Font Mono Subset";font-style:normal;font-weight:400;font-display:swap;src:url("../../fonts/daddytimemono-regular-subset.woff2") format("woff2");unicode-range:U+0000-036F,U+1E00-1EFF,U+2000-20BF,U+2100-214F,U+2190-23FF,U+2460-27BF,U+2B00-2BFF,U+3000-303F,U+FE00-FE0F,U+FE20-FE2F,U+FF00-FFEF}
+@font-face{font-family:"DaddyTimeMono Nerd Font Mono";font-style:normal;font-weight:400;font-display:swap;src:url("../../fonts/daddytimemono-regular.woff2") format("woff2");}
+@font-face{font-family:"DaddyTimeMono Nerd Font Mono Fallback";src:local("SF Mono"),local("Menlo"),local("Consolas"),local("Liberation Mono"),local("DejaVu Sans Mono");size-adjust:98.0%;ascent-override:102.4%;descent-override:28.3%;line-gap-override:0%}
+@font-face{font-family:"Hack Nerd Font Mono Subset";font-style:normal;font-weight:400;font-display:swap;src:url("../../fonts/hack-regular-subset.woff2") format("woff2");unicode-range:U+0000-036F,U+1E00-1EFF,U+2000-20BF,U+2100-214F,U+2190-23FF,U+2460-27BF,U+2B00-2BFF,U+3000-303F,U+FE00-FE0F,U+FE20-FE2F,U+FF00-FFEF}
+@font-face{font-family:"Hack Nerd Font Mono";font-style:normal;font-weight:400;font-display:swap;src:url("../../fonts/hack-regular.woff2") format("woff2");}
+@font-face{font-family:"Hack Nerd Font Mono Subset";font-style:normal;font-weight:700;font-display:swap;src:url("../../fonts/hack-bold-subset.woff2") format("woff2");unicode-range:U+0000-036F,U+1E00-1EFF,U+2000-20BF,U+2100-214F,U+2190-23FF,U+2460-27BF,U+2B00-2BFF,U+3000-303F,U+FE00-FE0F,U+FE20-FE2F,U+FF00-FFEF}
+@font-face{font-family:"Hack Nerd Font Mono";font-style:normal;font-weight:700;font-display:swap;src:url("../../fonts/hack-bold.woff2") format("woff2");}
+@font-face{font-family:"Hack Nerd Font Mono Fallback";src:local("SF Mono"),local("Menlo"),local("Consolas"),local("Liberation Mono"),local("DejaVu Sans Mono");size-adjust:100.3%;ascent-override:92.5%;descent-override:23.5%;line-gap-override:0%}
+@font-face{font-family:"FantasqueSansM Nerd Font Mono Subset";font-style:normal;font-weight:400;font-display:swap;src:url("../../fonts/fantasquesansm-regular-subset.woff2") format("woff2");unicode-range:U+0000-036F,U+1E00-1EFF,U+2000-20BF,U+2100-214F,U+2190-23FF,U+2460-27BF,U+2B00-2BFF,U+3000-303F,U+FE00-FE0F,U+FE20-FE2F,U+FF00-FFEF}
+@font-face{font-family:"FantasqueSansM Nerd Font Mono";font-style:normal;font-weight:400;font-display:swap;src:url("../../fonts/fantasquesansm-regular.woff2") format("woff2");}
+@font-face{font-family:"FantasqueSansM Nerd Font Mono Subset";font-style:normal;font-weight:700;font-display:swap;src:url("../../fonts/fantasquesansm-bold-subset.woff2") format("woff2");unicode-range:U+0000-036F,U+1E00-1EFF,U+2000-20BF,U+2100-214F,U+2190-23FF,U+2460-27BF,U+2B00-2BFF,U+3000-303F,U+FE00-FE0F,U+FE20-FE2F,U+FF00-FFEF}
+@font-face{font-family:"FantasqueSansM Nerd Font Mono";font-style:normal;font-weight:700;font-display:swap;src:url("../../fonts/fantasquesansm-bold.woff2") format("woff2");}
+@font-face{font-family:"FantasqueSansM Nerd Font Mono Fallback";src:local("SF Mono"),local("Menlo"),local("Consolas"),local("Liberation Mono"),local("DejaVu Sans Mono");size-adjust:86.3%;ascent-override:96.2%;descent-override:25.4%;line-gap-override:0%}
+@font-face{font-family:"Mononoki Nerd Font Mono Subset";font-style:normal;font-weight:400;font-display:swap;src:url("../../fonts/mononoki-regular-subset.woff2") format("woff2");unicode-range:U+0000-036F,U+1E00-1EFF,U+2000-20BF,U+2100-214F,U+2190-23FF,U+2460-27BF,U+2B00-2BFF,U+3000-303F,U+FE00-FE0F,U+FE20-FE2F,U+FF00-FFEF}
+@font-face{font-family:"Mononoki Nerd Font Mono";font-style:normal;font-weight:400;font-display:swap;src:url("../../fonts/mononoki-regular.woff2") format("woff2");}
+@font-face{font-family:"Mononoki Nerd Font Mono Subset";font-style:normal;font-weight:700;font-display:swap;src:url("../../fonts/mononoki-bold-subset.woff2") format("woff2");unicode-range:U+0000-036F,U+1E00-1EFF,U+2000-20BF,U+2100-214F,U+2190-23FF,U+2460-27BF,U+2B00-2BFF,U+3000-303F,U+FE00-FE0F,U+FE20-FE2F,U+FF00-FFEF}
+@font-face{font-family:"Mononoki Nerd Font Mono";font-style:normal;font-weight:700;font-display:swap;src:url("../../fonts/mononoki-bold.woff2") format("woff2");}
+@font-face{font-family:"Mononoki Nerd Font Mono Fallback";src:local("SF Mono"),local("Menlo"),local("Consolas"),local("Liberation Mono"),local("DejaVu Sans Mono");size-adjust:93.6%;ascent-override:93.9%;descent-override:26.1%;line-gap-override:0%}
+@font-face{font-family:"HeavyData Nerd Font Subset";font-style:normal;font-weight:400;font-display:swap;src:url("../../fonts/heavydata-regular-subset.woff2") format("woff2");unicode-range:U+0000-036F,U+1E00-1EFF,U+2000-20BF,U+2100-214F,U+2190-23FF,U+2460-27BF,U+2B00-2BFF,U+3000-303F,U+FE00-FE0F,U+FE20-FE2F,U+FF00-FFEF}
+@font-face{font-family:"HeavyData Nerd Font";font-style:normal;font-weight:400;font-display:swap;src:url("../../fonts/heavydata-regular.woff2") format("woff2");}
+@font-face{font-family:"HeavyData Nerd Font Fallback";src:local("SF Mono"),local("Menlo"),local("Consolas"),local("Liberation Mono"),local("DejaVu Sans Mono");size-adjust:89.6%;ascent-override:102.8%;descent-override:25.5%;line-gap-override:0%}
+@font-face{font-family:"DepartureMono Nerd Font Mono Subset";font-style:normal;font-weight:400;font-display:swap;src:url("../../fonts/departuremono-regular-subset.woff2") format("woff2");unicode-range:U+0000-036F,U+1E00-1EFF,U+2000-20BF,U+2100-214F,U+2190-23FF,U+2460-27BF,U+2B00-2BFF,U+3000-303F,U+FE00-FE0F,U+FE20-FE2F,U+FF00-FFEF}
+@font-face{font-family:"DepartureMono Nerd Font Mono";font-style:normal;font-weight:400;font-display:swap;src:url("../../fonts/departuremono-regular.woff2") format("woff2");}
+@font-face{font-family:"DepartureMono Nerd Font Mono Fallback";src:local("SF Mono"),local("Menlo"),local("Consolas"),local("Liberation Mono"),local("DejaVu Sans Mono");size-adjust:106.1%;ascent-override:94.3%;descent-override:25.7%;line-gap-override:0%}
+@font-face{font-family:"Monoid Nerd Font Mono Subset";font-style:normal;font-weight:400;font-display:swap;src:url("../../fonts/monoid-regular-subset.woff2") format("woff2");unicode-range:U+0000-036F,U+1E00-1EFF,U+2000-20BF,U+2100-214F,U+2190-23FF,U+2460-27BF,U+2B00-2BFF,U+3000-303F,U+FE00-FE0F,U+FE20-FE2F,U+FF00-FFEF}
+@font-face{font-family:"Monoid Nerd Font Mono";font-style:normal;font-weight:400;font-display:swap;src:url("../../fonts/monoid-regular.woff2") format("woff2");}
+@font-face{font-family:"Monoid Nerd Font Mono Subset";font-style:normal;font-weight:700;font-display:swap;src:url("../../fonts/monoid-bold-subset.woff2") format("woff2");unicode-range:U+0000-036F,U+1E00-1EFF,U+2000-20BF,U+2100-214F,U+2190-23FF,U+2460-27BF,U+2B00-2BFF,U+3000-303F,U+FE00-FE0F,U+FE20-FE2F,U+FF00-FFEF}
+@font-face{font-family:"Monoid Nerd Font Mono";font-style:normal;font-weight:700;font-display:swap;src:url("../../fonts/monoid-bold.woff2") format("woff2");}
+@font-face{font-family:"Monoid Nerd Font Mono Fallback";src:local("SF Mono"),local("Menlo"),local("Consolas"),local("Liberation Mono"),local("DejaVu Sans Mono");size-adjust:111.1%;ascent-override:97.5%;descent-override:22.5%;line-gap-override:0%}
+@font-face{font-family:"Symbols Nerd Font Mono";font-style:normal;font-weight:400;font-display:swap;src:url("../../fonts/symbols-regular.woff2") format("woff2");}
+/* font follows theme: data-font is the resolved slug (locked
+   cookie font, else theme-preferred). symbols fallback-only. */
+:root[data-font="gohu"]{--font-mono:"GohuFont","Symbols Nerd Font Mono","GohuFont Fallback",ui-monospace,Menlo,Consolas,monospace}
+:root[data-font="bigblueterm"]{--font-mono:"BigBlueTerm437 Nerd Font Mono Subset","BigBlueTerm437 Nerd Font Mono","Symbols Nerd Font Mono","BigBlueTerm437 Nerd Font Mono Fallback",ui-monospace,Menlo,Consolas,monospace}
+:root[data-font="shuretechmono"]{--font-mono:"ShureTechMono Nerd Font Mono Subset","ShureTechMono Nerd Font Mono","Symbols Nerd Font Mono","ShureTechMono Nerd Font Mono Fallback",ui-monospace,Menlo,Consolas,monospace}
+:root[data-font="proggyclean"]{--font-mono:"ProggyClean Nerd Font Mono Subset","ProggyClean Nerd Font Mono","Symbols Nerd Font Mono","ProggyClean Nerd Font Mono Fallback",ui-monospace,Menlo,Consolas,monospace}
+:root[data-font="3270"]{--font-mono:"3270 Nerd Font Mono Subset","3270 Nerd Font Mono","Symbols Nerd Font Mono","3270 Nerd Font Mono Fallback",ui-monospace,Menlo,Consolas,monospace}
+:root[data-font="lekton"]{--font-mono:"Lekton Nerd Font Mono Subset","Lekton Nerd Font Mono","Symbols Nerd Font Mono","Lekton Nerd Font Mono Fallback",ui-monospace,Menlo,Consolas,monospace}
+:root[data-font="daddytimemono"]{--font-mono:"DaddyTimeMono Nerd Font Mono Subset","DaddyTimeMono Nerd Font Mono","Symbols Nerd Font Mono","DaddyTimeMono Nerd Font Mono Fallback",ui-monospace,Menlo,Consolas,monospace}
+:root[data-font="hack"]{--font-mono:"Hack Nerd Font Mono Subset","Hack Nerd Font Mono","Symbols Nerd Font Mono","Hack Nerd Font Mono Fallback",ui-monospace,Menlo,Consolas,monospace}
+:root[data-font="fantasquesansm"]{--font-mono:"FantasqueSansM Nerd Font Mono Subset","FantasqueSansM Nerd Font Mono","Symbols Nerd Font Mono","FantasqueSansM Nerd Font Mono Fallback",ui-monospace,Menlo,Consolas,monospace}
+:root[data-font="mononoki"]{--font-mono:"Mononoki Nerd Font Mono Subset","Mononoki Nerd Font Mono","Symbols Nerd Font Mono","Mononoki Nerd Font Mono Fallback",ui-monospace,Menlo,Consolas,monospace}
+:root[data-font="heavydata"]{--font-mono:"HeavyData Nerd Font Subset","HeavyData Nerd Font","Symbols Nerd Font Mono","HeavyData Nerd Font Fallback",ui-monospace,Menlo,Consolas,monospace}
+:root[data-font="departuremono"]{--font-mono:"DepartureMono Nerd Font Mono Subset","DepartureMono Nerd Font Mono","Symbols Nerd Font Mono","DepartureMono Nerd Font Mono Fallback",ui-monospace,Menlo,Consolas,monospace}
+:root[data-font="monoid"]{--font-mono:"Monoid Nerd Font Mono Subset","Monoid Nerd Font Mono","Symbols Nerd Font Mono","Monoid Nerd Font Mono Fallback",ui-monospace,Menlo,Consolas,monospace}
+:root[data-font="system"]{--font-mono:Arial,Helvetica,sans-serif;}
+
+
 /* ==== material layer: material.css from ozmos343/themes, verbatim ==== */
 /* material.css — the shared material layer for casuconsulto.click
    themes (dec 13 2026 pilot, oz approved; animation slots added
-   dec 13 2026, oz approved pilot).
+   dec 13 2026, oz approved pilot; batch identities for the
+   remaining nineteen themes dec 13 2026, oz approved ~20:49
+   cst — library 13 -> 41 names, same slot contract).
 
    why this file exists: theme structure tokens were emitted as
    --theme-* vars and then nothing rendered them, so themes felt
@@ -7772,10 +7814,14 @@ body::before {
   81% { opacity: var(--theme-texture-opacity, 0); }
 }
 
-/* living texture: while the engine runs it sets .living-on on
-   <html> and the static (resting) texture layer stands down, so
-   grain and glyph field never double-paint. engine off / absent /
-   reduced-motion: the resting recipe above is what paints. */
+/* living texture: while a living-kind theme is picked and the
+   engine runs, it sets .living-on on <html> and the static
+   (resting) texture layer stands down, so grain and glyph field
+   never double-paint. non-living themes never get .living-on —
+   in site mode (hub) their texture + ambient animation paint
+   under the retuned field (dec 15 2026 synthwave fix). engine
+   off / absent / reduced-motion: the resting recipe above is
+   what paints. */
 html.living-on body::before {
   opacity: 0;
   animation: none;
@@ -8162,6 +8208,697 @@ hr, .material-separator {
                          calc(3px *
                               var(--theme-anim-intensity, 1)));
     filter: brightness(calc(1 - 0.04 *
+                            var(--theme-anim-intensity, 1)));
+  }
+}
+
+/* --- animation batch library (dec 13 2026, oz approved) --------
+   28 names for the remaining nineteen themes; same rules as the
+   pilot library: transform/opacity/filter/clip-path/
+   background-position only, amplitude via --theme-anim-intensity,
+   ambient loop distances fixed to texture period multiples,
+   reveal distances fixed (intensity scales the light, not the
+   travel). shared mechanisms share names — type-in, load-stripes,
+   bevel-press, blink, accent-slide, soft-pulse differentiate by
+   duration/easing/intensity/iteration in the definition.
+   identities + judgment calls: schema.md, "animation batch
+   identities". */
+
+/* ambient batch names: texture layer, opacity base is the
+   texture's own, never above it. raster-bar: c64 bar crests
+   mid-cycle while the grid drifts 128px (16px period multiple). */
+@keyframes theme-anim-raster-bar {
+  0% {
+    background-position: 0 0;
+    opacity: var(--theme-texture-opacity, 0);
+    filter: brightness(1);
+  }
+  50% {
+    filter: brightness(calc(1 + 0.45 *
+                            var(--theme-anim-intensity, 1)));
+  }
+  100% {
+    background-position: 0 128px;
+    opacity: var(--theme-texture-opacity, 0);
+    filter: brightness(1);
+  }
+}
+
+/* radar-sweep: slow brightness sweep sideways across the grid,
+   128px drift (32px period multiple), low by definition. */
+@keyframes theme-anim-radar-sweep {
+  0% {
+    background-position: 0 0;
+    opacity: var(--theme-texture-opacity, 0);
+    filter: brightness(1);
+  }
+  30% {
+    filter: brightness(calc(1 + 0.35 *
+                            var(--theme-anim-intensity, 1)));
+  }
+  70% {
+    filter: brightness(calc(1 - 0.1 *
+                            var(--theme-anim-intensity, 1)));
+  }
+  100% {
+    background-position: 128px 0;
+    opacity: var(--theme-texture-opacity, 0);
+    filter: brightness(1);
+  }
+}
+
+/* scanline-drift: scanlines crawl uniformly, 32px (4px period
+   multiple), no brightness catch — weather, not tracking error. */
+@keyframes theme-anim-scanline-drift {
+  0% {
+    background-position: 0 0;
+    opacity: var(--theme-texture-opacity, 0);
+  }
+  50% {
+    opacity: calc(var(--theme-texture-opacity, 0) *
+                  (1 - 0.12 * var(--theme-anim-intensity, 1)));
+  }
+  100% {
+    background-position: 0 32px;
+    opacity: var(--theme-texture-opacity, 0);
+  }
+}
+
+/* dot-drift: halftone dots drift diagonally 64px (16px period
+   multiple), opacity breathing slightly. */
+@keyframes theme-anim-dot-drift {
+  0% {
+    background-position: 0 0;
+    opacity: var(--theme-texture-opacity, 0);
+  }
+  50% {
+    opacity: calc(var(--theme-texture-opacity, 0) *
+                  (1 - 0.15 * var(--theme-anim-intensity, 1)));
+  }
+  100% {
+    background-position: 64px 64px;
+    opacity: var(--theme-texture-opacity, 0);
+  }
+}
+
+/* dither-shimmer: dithered fill shimmers in place — stepped 1px
+   jitter (4px halftone scale) + opacity/contrast wobble, no
+   travel, loop point is the start point. */
+@keyframes theme-anim-dither-shimmer {
+  0%, 100% {
+    background-position: 0 0;
+    opacity: var(--theme-texture-opacity, 0);
+    filter: contrast(1);
+  }
+  25% {
+    background-position:
+      calc(1px * var(--theme-anim-intensity, 1)) 0;
+  }
+  50% {
+    background-position: 0
+      calc(1px * var(--theme-anim-intensity, 1));
+    opacity: calc(var(--theme-texture-opacity, 0) *
+                  (1 - 0.25 * var(--theme-anim-intensity, 1)));
+    filter: contrast(calc(1 + 0.2 *
+                          var(--theme-anim-intensity, 1)));
+  }
+  75% {
+    background-position:
+      calc(-1px * var(--theme-anim-intensity, 1)) 0;
+  }
+}
+
+/* enter/open batch names. glyph-settle: hub glyphs settle into
+   the field — small stepped drop on body only, brief, so the
+   living engine underneath is never fought. */
+@keyframes theme-anim-glyph-settle {
+  from {
+    opacity: calc(1 - 0.55 * var(--theme-anim-intensity, 1));
+    transform: translateY(calc(-6px *
+                               var(--theme-anim-intensity, 1)));
+    filter: blur(calc(1.5px * var(--theme-anim-intensity, 1)))
+            brightness(calc(1 + 0.1 *
+                            var(--theme-anim-intensity, 1)));
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(calc(1px *
+                               var(--theme-anim-intensity, 1)));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0) brightness(1);
+  }
+}
+
+/* type-in: clip reveals left-to-right; pair with steps() so
+   characters land. reveal distance fixed, intensity is light. */
+@keyframes theme-anim-type-in {
+  from {
+    clip-path: inset(0 100% 0 0);
+    opacity: calc(1 - 0.2 * var(--theme-anim-intensity, 1));
+    filter: brightness(calc(1 + 0.15 *
+                            var(--theme-anim-intensity, 1)));
+  }
+  to {
+    clip-path: inset(0 0% 0 0);
+    opacity: 1;
+    filter: brightness(1);
+  }
+}
+
+/* window-unfold: window opens from its top edge. */
+@keyframes theme-anim-window-unfold {
+  from {
+    clip-path: inset(0 0 calc(88% *
+                               var(--theme-anim-intensity, 1))
+                     0);
+    transform: scaleY(calc(1 - 0.04 *
+                           var(--theme-anim-intensity, 1)))
+               translateY(calc(-4px *
+                               var(--theme-anim-intensity, 1)));
+    opacity: calc(1 - 0.5 * var(--theme-anim-intensity, 1));
+  }
+  to {
+    clip-path: inset(0 0 0% 0);
+    transform: scaleY(1) translateY(0);
+    opacity: 1;
+  }
+}
+
+/* load-stripes: stepped brightness/hue cycling (c64 border
+   flash, fasttracker2 module load) while the frame reveals. */
+@keyframes theme-anim-load-stripes {
+  0% {
+    clip-path: inset(0 0 100% 0);
+    filter: brightness(calc(1 + 0.25 *
+                            var(--theme-anim-intensity, 1)))
+            saturate(calc(1 + 0.6 *
+                          var(--theme-anim-intensity, 1)))
+            hue-rotate(0deg);
+  }
+  25% {
+    filter: brightness(calc(1 - 0.1 *
+                            var(--theme-anim-intensity, 1)))
+            saturate(calc(1 + 0.6 *
+                          var(--theme-anim-intensity, 1)))
+            hue-rotate(calc(40deg *
+                            var(--theme-anim-intensity, 1)));
+  }
+  50% {
+    clip-path: inset(0 0 45% 0);
+    filter: brightness(calc(1 + 0.25 *
+                            var(--theme-anim-intensity, 1)))
+            saturate(calc(1 + 0.6 *
+                          var(--theme-anim-intensity, 1)))
+            hue-rotate(calc(-40deg *
+                            var(--theme-anim-intensity, 1)));
+  }
+  75% {
+    filter: brightness(calc(1 - 0.08 *
+                            var(--theme-anim-intensity, 1)))
+            saturate(calc(1 + 0.3 *
+                          var(--theme-anim-intensity, 1)))
+            hue-rotate(calc(20deg *
+                            var(--theme-anim-intensity, 1)));
+  }
+  100% {
+    clip-path: inset(0 0 0% 0);
+    filter: brightness(1) saturate(1) hue-rotate(0deg);
+    opacity: 1;
+  }
+}
+
+/* glass-sheen: sheen passes over glass, slight rise. */
+@keyframes theme-anim-glass-sheen {
+  from {
+    opacity: calc(1 - 0.45 * var(--theme-anim-intensity, 1));
+    transform: translateY(calc(5px *
+                               var(--theme-anim-intensity, 1)));
+    filter: brightness(calc(1 + 0.2 *
+                            var(--theme-anim-intensity, 1)))
+            drop-shadow(0 0 calc(10px *
+                                 var(--theme-anim-intensity, 1))
+                        color-mix(in srgb,
+                                  var(--theme-focus-color,
+                                      currentColor) 45%,
+                                  transparent));
+  }
+  55% {
+    opacity: 1;
+    filter: brightness(calc(1 + 0.35 *
+                            var(--theme-anim-intensity, 1)))
+            drop-shadow(0 0 calc(14px *
+                                 var(--theme-anim-intensity, 1))
+                        color-mix(in srgb,
+                                  var(--theme-focus-color,
+                                      currentColor) 55%,
+                                  transparent));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: brightness(1)
+            drop-shadow(0 0 0 transparent);
+  }
+}
+
+/* sweep-in: radar reveal behind a glowing sweep edge; smooth
+   where type-in is stepped and plain. */
+@keyframes theme-anim-sweep-in {
+  from {
+    clip-path: inset(0 100% 0 0);
+    opacity: calc(1 - 0.25 * var(--theme-anim-intensity, 1));
+    filter: brightness(calc(1 + 0.2 *
+                            var(--theme-anim-intensity, 1)))
+            drop-shadow(calc(6px *
+                             var(--theme-anim-intensity, 1)) 0
+                        calc(8px *
+                             var(--theme-anim-intensity, 1))
+                        color-mix(in srgb,
+                                  var(--theme-focus-color,
+                                      currentColor) 70%,
+                                  transparent));
+  }
+  to {
+    clip-path: inset(0 0% 0 0);
+    opacity: 1;
+    filter: brightness(1)
+            drop-shadow(0 0 0 transparent);
+  }
+}
+
+/* tide-in: rise + bottom reveal, saturation settling. */
+@keyframes theme-anim-tide-in {
+  from {
+    clip-path: inset(calc(38% *
+                          var(--theme-anim-intensity, 1)) 0 0
+                     0);
+    transform: translateY(calc(14px *
+                               var(--theme-anim-intensity, 1)));
+    opacity: calc(1 - 0.5 * var(--theme-anim-intensity, 1));
+    filter: saturate(calc(1 + 0.4 *
+                          var(--theme-anim-intensity, 1)));
+  }
+  to {
+    clip-path: inset(0% 0 0 0);
+    transform: translateY(0);
+    opacity: 1;
+    filter: saturate(1);
+  }
+}
+
+/* pattern-settle: pattern rows scroll down into registration,
+   stepped by definition, restrained. */
+@keyframes theme-anim-pattern-settle {
+  from {
+    transform: translateY(calc(-16px *
+                               var(--theme-anim-intensity, 1)));
+    clip-path: inset(0 0 calc(12% *
+                               var(--theme-anim-intensity, 1))
+                     0);
+    opacity: calc(1 - 0.35 * var(--theme-anim-intensity, 1));
+  }
+  70% {
+    transform: translateY(calc(2px *
+                               var(--theme-anim-intensity, 1)));
+    opacity: 1;
+  }
+  to {
+    transform: translateY(0);
+    clip-path: inset(0 0 0% 0);
+    opacity: 1;
+  }
+}
+
+/* panel-drop: heavy slab panel drops and thuds. */
+@keyframes theme-anim-panel-drop {
+  from {
+    transform: translateY(calc(-22px *
+                               var(--theme-anim-intensity, 1)));
+    opacity: calc(1 - 0.4 * var(--theme-anim-intensity, 1));
+    filter: brightness(calc(1 + 0.12 *
+                            var(--theme-anim-intensity, 1)));
+  }
+  72% {
+    transform: translateY(calc(2px *
+                               var(--theme-anim-intensity, 1)));
+    opacity: 1;
+    filter: brightness(calc(1 - 0.05 *
+                            var(--theme-anim-intensity, 1)));
+  }
+  88% {
+    transform: translateY(calc(-1px *
+                               var(--theme-anim-intensity, 1)));
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+    filter: brightness(1);
+  }
+}
+
+/* workbench-open: amiga window zoom-opens from centre, stepped
+   by definition. */
+@keyframes theme-anim-workbench-open {
+  from {
+    clip-path: inset(calc(42% *
+                          var(--theme-anim-intensity, 1))
+                     calc(42% *
+                          var(--theme-anim-intensity, 1)));
+    opacity: calc(1 - 0.3 * var(--theme-anim-intensity, 1));
+    filter: brightness(calc(1 + 0.2 *
+                            var(--theme-anim-intensity, 1)));
+  }
+  to {
+    clip-path: inset(0% 0%);
+    opacity: 1;
+    filter: brightness(1);
+  }
+}
+
+/* grid-pop: grid cell pops, stepped overshoot. */
+@keyframes theme-anim-grid-pop {
+  0% {
+    transform: scale(calc(1 - 0.06 *
+                          var(--theme-anim-intensity, 1)));
+    opacity: calc(1 - 0.4 * var(--theme-anim-intensity, 1));
+  }
+  55% {
+    transform: scale(calc(1 + 0.03 *
+                          var(--theme-anim-intensity, 1)));
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/* chip-boot: console boot pulse — bright desaturated flash,
+   colour slams in, settles. */
+@keyframes theme-anim-chip-boot {
+  0% {
+    opacity: calc(1 - 0.7 * var(--theme-anim-intensity, 1));
+    transform: scale(calc(1 - 0.02 *
+                          var(--theme-anim-intensity, 1)));
+    filter: brightness(calc(1 + 0.8 *
+                            var(--theme-anim-intensity, 1)))
+            saturate(0);
+  }
+  35% {
+    opacity: 1;
+    filter: brightness(calc(1 - 0.15 *
+                            var(--theme-anim-intensity, 1)))
+            saturate(calc(1 + 0.5 *
+                          var(--theme-anim-intensity, 1)));
+  }
+  65% {
+    filter: brightness(calc(1 + 0.25 *
+                            var(--theme-anim-intensity, 1)))
+            saturate(calc(1 + 0.2 *
+                          var(--theme-anim-intensity, 1)));
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    filter: brightness(1) saturate(1);
+  }
+}
+
+/* interaction batch names: end state holds while the state
+   holds (fill both), so ends are resting-with-emphasis, never
+   a frozen mid-gesture. marker-flip: ansi marker flips through
+   edge-on and lands highlighted. */
+@keyframes theme-anim-marker-flip {
+  0% {
+    transform: rotateX(0);
+    filter: brightness(1);
+  }
+  50% {
+    transform: rotateX(calc(90deg *
+                            var(--theme-anim-intensity, 1)));
+    filter: brightness(calc(1 + 0.3 *
+                            var(--theme-anim-intensity, 1)));
+  }
+  100% {
+    transform: rotateX(0);
+    filter: brightness(calc(1 + 0.08 *
+                            var(--theme-anim-intensity, 1)));
+  }
+}
+
+/* blink: hard stepped dip, ends visible. infinite in focus it
+   is the terminal cursor; finite with iteration it is lsdj
+   step-blink / famitracker sprite flicker. */
+@keyframes theme-anim-blink {
+  0%, 49% {
+    opacity: 1;
+    filter: brightness(calc(1 + 0.15 *
+                            var(--theme-anim-intensity, 1)))
+            drop-shadow(0 0 calc(6px *
+                                 var(--theme-anim-intensity, 1))
+                        color-mix(in srgb,
+                                  var(--theme-focus-color,
+                                      currentColor) 60%,
+                                  transparent));
+  }
+  50%, 99% {
+    opacity: calc(1 - 0.35 * var(--theme-anim-intensity, 1));
+    filter: brightness(calc(1 - 0.1 *
+                            var(--theme-anim-intensity, 1)))
+            drop-shadow(0 0 0 transparent);
+  }
+  100% {
+    opacity: 1;
+    filter: brightness(calc(1 + 0.15 *
+                            var(--theme-anim-intensity, 1)))
+            drop-shadow(0 0 calc(6px *
+                                 var(--theme-anim-intensity, 1))
+                        color-mix(in srgb,
+                                  var(--theme-focus-color,
+                                      currentColor) 60%,
+                                  transparent));
+  }
+}
+
+/* bevel-press: bevelled control depresses and holds — classic
+   soft, impulse slab, fasttracker2 chunky, studio switch,
+   famitracker pixel-step, by numbers. */
+@keyframes theme-anim-bevel-press {
+  from {
+    transform: translateY(0);
+    filter: brightness(1);
+  }
+  to {
+    transform: translateY(calc(2px *
+                               var(--theme-anim-intensity, 1)));
+    filter: brightness(calc(1 - 0.09 *
+                            var(--theme-anim-intensity, 1)));
+  }
+}
+
+/* ripple: press ring expands via drop-shadow blur, fades to
+   rest while still pressed. */
+@keyframes theme-anim-ripple {
+  from {
+    filter: brightness(calc(1 + 0.1 *
+                            var(--theme-anim-intensity, 1)))
+            drop-shadow(0 0 0
+                        color-mix(in srgb,
+                                  var(--theme-focus-color,
+                                      currentColor) 70%,
+                                  transparent));
+  }
+  to {
+    filter: brightness(1)
+            drop-shadow(0 0 calc(14px *
+                                 var(--theme-anim-intensity, 1))
+                        transparent);
+  }
+}
+
+/* bevel-highlight: bevel catches light, no lift, held. */
+@keyframes theme-anim-bevel-highlight {
+  from {
+    filter: brightness(1) contrast(1)
+            drop-shadow(0 0 0 transparent);
+  }
+  to {
+    filter: brightness(calc(1 + 0.1 *
+                            var(--theme-anim-intensity, 1)))
+            contrast(calc(1 + 0.06 *
+                          var(--theme-anim-intensity, 1)))
+            drop-shadow(0 -1px 0
+                        color-mix(in srgb,
+                                  var(--theme-focus-color,
+                                      currentColor) 40%,
+                                  transparent));
+  }
+}
+
+/* accent-slide: accent edge slides in — renoise row highlight,
+   deflemask channel edge. small travel, held. */
+@keyframes theme-anim-accent-slide {
+  from {
+    transform: translateX(0);
+    filter: brightness(1)
+            drop-shadow(0 0 0 transparent);
+  }
+  to {
+    transform: translateX(calc(3px *
+                               var(--theme-anim-intensity, 1)));
+    filter: brightness(calc(1 + 0.06 *
+                            var(--theme-anim-intensity, 1)))
+            drop-shadow(calc(-3px *
+                             var(--theme-anim-intensity, 1)) 0 0
+                        color-mix(in srgb,
+                                  var(--theme-selection-bg,
+                                      currentColor) 80%,
+                                  transparent));
+  }
+}
+
+/* vu-bounce: vu needle overshoots, dips, settles lifted. */
+@keyframes theme-anim-vu-bounce {
+  0% { transform: translateY(0); filter: brightness(1); }
+  35% {
+    transform: translateY(calc(-5px *
+                               var(--theme-anim-intensity, 1)));
+    filter: brightness(calc(1 + 0.1 *
+                            var(--theme-anim-intensity, 1)));
+  }
+  60% {
+    transform: translateY(calc(1px *
+                               var(--theme-anim-intensity, 1)));
+  }
+  82% {
+    transform: translateY(calc(-2px *
+                               var(--theme-anim-intensity, 1)));
+  }
+  100% {
+    transform: translateY(calc(-1px *
+                               var(--theme-anim-intensity, 1)));
+    filter: brightness(calc(1 + 0.05 *
+                            var(--theme-anim-intensity, 1)));
+  }
+}
+
+/* wave-sway: gentle sway, ends at rest with a breath of light. */
+@keyframes theme-anim-wave-sway {
+  0% {
+    transform: rotate(0) translateX(0);
+    filter: brightness(1);
+  }
+  30% {
+    transform: rotate(calc(0.6deg *
+                           var(--theme-anim-intensity, 1)))
+               translateX(calc(2px *
+                               var(--theme-anim-intensity, 1)));
+  }
+  65% {
+    transform: rotate(calc(-0.6deg *
+                           var(--theme-anim-intensity, 1)))
+               translateX(calc(-2px *
+                               var(--theme-anim-intensity, 1)));
+  }
+  100% {
+    transform: rotate(0) translateX(0);
+    filter: brightness(calc(1 + 0.05 *
+                            var(--theme-anim-intensity, 1)));
+  }
+}
+
+/* reticle-crawl: targeting reticle walks its square corners;
+   loops in focus at small amplitude. */
+@keyframes theme-anim-reticle-crawl {
+  0%, 100% {
+    transform: translate(calc(-2px *
+                              var(--theme-anim-intensity, 1)),
+                         calc(-1px *
+                              var(--theme-anim-intensity, 1)));
+    filter: brightness(calc(1 + 0.12 *
+                            var(--theme-anim-intensity, 1)))
+            drop-shadow(0 0 calc(5px *
+                                 var(--theme-anim-intensity, 1))
+                        color-mix(in srgb,
+                                  var(--theme-focus-color,
+                                      currentColor) 55%,
+                                  transparent));
+  }
+  25% {
+    transform: translate(calc(2px *
+                              var(--theme-anim-intensity, 1)),
+                         calc(-1px *
+                              var(--theme-anim-intensity, 1)));
+  }
+  50% {
+    transform: translate(calc(2px *
+                              var(--theme-anim-intensity, 1)),
+                         calc(1px *
+                              var(--theme-anim-intensity, 1)));
+    filter: brightness(1)
+            drop-shadow(0 0 calc(3px *
+                                 var(--theme-anim-intensity, 1))
+                        color-mix(in srgb,
+                                  var(--theme-focus-color,
+                                      currentColor) 40%,
+                                  transparent));
+  }
+  75% {
+    transform: translate(calc(-2px *
+                              var(--theme-anim-intensity, 1)),
+                         calc(1px *
+                              var(--theme-anim-intensity, 1)));
+  }
+}
+
+/* accent-flash: accent surge decays to a held selected glow —
+   sunvox pink flash via its selection/focus accent. */
+@keyframes theme-anim-accent-flash {
+  from {
+    filter: brightness(calc(1 + 0.45 *
+                            var(--theme-anim-intensity, 1)))
+            saturate(calc(1 + 0.8 *
+                          var(--theme-anim-intensity, 1)))
+            drop-shadow(0 0 calc(12px *
+                                 var(--theme-anim-intensity, 1))
+                        color-mix(in srgb,
+                                  var(--theme-selection-bg,
+                                      currentColor) 75%,
+                                  transparent));
+  }
+  to {
+    filter: brightness(calc(1 + 0.05 *
+                            var(--theme-anim-intensity, 1)))
+            saturate(calc(1 + 0.1 *
+                          var(--theme-anim-intensity, 1)))
+            drop-shadow(0 0 calc(4px *
+                                 var(--theme-anim-intensity, 1))
+                        color-mix(in srgb,
+                                  var(--theme-selection-bg,
+                                      currentColor) 45%,
+                                  transparent));
+  }
+}
+
+/* soft-pulse: one soft swell and return — the near-still
+   themes' only movement (milky, nanoloop). */
+@keyframes theme-anim-soft-pulse {
+  0% {
+    transform: scale(1);
+    filter: brightness(1);
+  }
+  45% {
+    transform: scale(calc(1 + 0.025 *
+                          var(--theme-anim-intensity, 1)));
+    filter: brightness(calc(1 + 0.12 *
+                            var(--theme-anim-intensity, 1)));
+  }
+  100% {
+    transform: scale(1);
+    filter: brightness(calc(1 + 0.04 *
                             var(--theme-anim-intensity, 1)));
   }
 }
