@@ -54,12 +54,43 @@ api base: $BLOG_API or https://api.casuconsulto.click/blog
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
 import urllib.request
 
 TOKEN_FILE = os.path.expanduser("~/.config/blog/write-token")
+
+
+def check_rider(body, author):
+    """ai provenance rider gate (oz, dec 17 2026 ~15:44 cst: hard
+    requirement for all ai-collaborative output, no venue exceptions;
+    incident: "five weeks ago i got out of php" shipped blog+substack
+    without one). collaborative = author names both oz and tacitus.
+    tacitus-only dailies carry their authorship banner instead;
+    oz-only/archive is not collaborative. returns error str or None."""
+    a = (author or "").lower()
+    if "oz" not in a or "tacitus" not in a:
+        return None
+    m = re.search(r"ai (transparency|provenance) rider", body, re.I)
+    if not m:
+        return ("missing ai transparency rider — oz+tacitus posts "
+                "require one at the end (oz, dec 17 2026: hard "
+                "requirement, no venue exceptions). add a "
+                "'## ai transparency rider' section: what oz "
+                "brought / what tacitus brought, granular.")
+    tail = body[m.start():].lower()
+    missing = [s for s in ("what oz brought", "what tacitus brought")
+               if s not in tail]
+    if missing:
+        return (f"ai transparency rider is not granular — missing "
+                f"{', '.join(repr(s) for s in missing)} after the "
+                f"rider heading.")
+    if m.start() < len(body) * 0.5:
+        return ("ai transparency rider must sit at the end of the "
+                "piece, not the first half.")
+    return None
 
 
 def api_base(preview=False):
@@ -205,6 +236,10 @@ def main():
     elif args.cmd in ("draft", "import-archive"):
         with open(args.body_file) as fh:
             body = fh.read()
+        if args.cmd == "draft":
+            err = check_rider(body, args.author)
+            if err:
+                sys.exit(err)
         payload = {
             "title": args.title, "body": body, "date": args.date,
             "author": "oz" if args.cmd == "import-archive"
