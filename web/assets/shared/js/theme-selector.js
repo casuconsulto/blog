@@ -140,18 +140,16 @@
     if (!mounted) {
       mountEl.innerHTML = '';
       var opts = mountOptions();
-      opts.onApply = closePanel; /* single apply closes (dashboard ref) */
-      opts.onCancel = closePanel; /* cancel reverts and closes the
-                                     panel too (dec 13, 2026) */
+      /* picks persist immediately (oz dec 18 2026): no apply
+         button, selecting must not close; x/escape closes. */
       mounted = window.CasuThemes.mount(mountEl, opts);
       adopted = true;
     }
   }
 
   function closePanel() {
-    /* destroying the mount reverts any unapplied draft preview
-       (contract: preview writes nothing, apply persists). revert
-       first, so a close animation plays in the committed theme. */
+    /* x/escape just closes: picks already persisted on select
+       (oz dec 18 2026). destroy reverts nothing. */
     if (mounted && mounted.destroy) mounted.destroy();
     mounted = null;
     if (!panel || panel.hidden) return;
@@ -164,7 +162,7 @@
 
   /* legacy adoption: one hidden mount on load transcribes a
      legacy pick into the cookie (contract's single exception to
-     write-only-on-apply). no legacy pick + no cookie = the
+     write-only-on-pick). no legacy pick + no cookie = the
      component writes nothing. */
   function adoptLegacy() {
     if (adopted || !window.CasuThemes) return;
