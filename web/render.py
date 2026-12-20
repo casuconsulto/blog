@@ -303,6 +303,9 @@ def page(title, body_html, *, static=False, description="",
 <meta name="twitter:image" content="{og_img_url}">
 <meta name="twitter:image:alt" content="{og_img_alt}">
 <link rel="canonical" href="{html.escape(canon)}">
+<meta name="theme-color" content="#050505">
+<link rel="icon" type="image/svg+xml" href="{asset}/favicon.svg">
+<link rel="manifest" href="{asset}/manifest.webmanifest">
 <link rel="alternate" type="application/rss+xml" title="blog rss (intentional posts)" href="{API}/feed.xml">
 <link rel="alternate" type="application/atom+xml" title="blog atom (intentional posts)" href="{API}/atom.xml">
 <link rel="alternate" type="application/rss+xml" title="blog rss (everything, incl. tacitus's autosummaries)" href="{API}/feed-all.xml">

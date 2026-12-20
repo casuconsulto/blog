@@ -48,7 +48,8 @@ ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)),
 CONTENT_TYPES = {".css": "text/css", ".js": "text/javascript",
                  ".woff2": "font/woff2", ".png": "image/png",
                  ".svg": "image/svg+xml", ".ico": "image/x-icon",
-                 ".json": "application/json", ".txt": "text/plain"}
+                 ".json": "application/json", ".txt": "text/plain",
+                 ".webmanifest": "application/manifest+json"}
 
 PILL = ('<a href="?env=clear" style="position:fixed;'
         'right:calc(12px + env(safe-area-inset-right));'

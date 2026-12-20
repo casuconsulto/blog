@@ -1,0 +1,40 @@
+{
+ "embed": {
+  "declarations": [
+   {
+    "applies_to": [
+     "blog"
+    ],
+    "web": true,
+    "entry": "web/render.py",
+    "rendered_entry": "embed/home.html",
+    "image_asset": "web/assets/og/og-index.png",
+    "favicon_asset": "web/assets/favicon.svg",
+    "manifest_asset": "web/assets/manifest.webmanifest",
+    "identity": {
+     "title": "blog · casuconsulto",
+     "description": "oz's blog — intentional posts by oz, plus tacitus's corner: his daily autosummaries, in his voice.",
+     "canonical_url": "https://blog.casuconsulto.click/",
+     "image": "https://blog.casuconsulto.click/assets/og/og-index.png",
+     "image_alt": "blog — oz's intentional posts and tacitus's daily autosummaries, beside a dot-glitch pet",
+     "twitter_card": "summary_large_image",
+     "theme_color": "#050505",
+     "favicon": "/assets/favicon.svg",
+     "manifest": "/assets/manifest.webmanifest"
+    }
+   },
+   {
+    "applies_to": [
+     "blog-api"
+    ],
+    "exempt": "api surface only: posts/topics store under api.casuconsulto.click/blog (json/txt/feed reads, bearer writes, browser manifest page); no embed surface — canonical web identity is the blog property, rendered by web/render.py"
+   },
+   {
+    "applies_to": [
+     "blog-api-preview"
+    ],
+    "exempt": "api surface only: preview instance of the blog api under api.casuconsulto.click/blog-preview (same code, own db); no embed surface — canonical web identity is the blog property, rendered by web/render.py"
+   }
+  ]
+ }
+}

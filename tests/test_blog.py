@@ -522,6 +522,46 @@ class OgMetaTests(unittest.TestCase):
                                 og_image="og-nope.png")
         self.assert_card(page_html, "og-index.png")
 
+    def test_embed_declaration_snapshot_and_exemptions(self):
+        # casu embed gate: blog declares web identity +
+        # rendered_entry snapshot; the api instances sharing
+        # this source tree declare explicit api exemptions.
+        with open(os.path.join(ROOT, "casu.json")) as fh:
+            declarations = json.load(fh)["embed"]["declarations"]
+        by_name = {name: d for d in declarations
+                   for name in d["applies_to"]}
+        self.assertTrue(by_name["blog"]["web"])
+        self.assertIn("api surface", by_name["blog-api"]["exempt"])
+        self.assertIn("api surface",
+                      by_name["blog-api-preview"]["exempt"])
+        decl = by_name["blog"]
+        with open(os.path.join(ROOT, decl["rendered_entry"])) as fh:
+            snapshot = fh.read()
+        # snapshot cannot go stale silently: byte-identical
+        # to a fresh home render (head identity is
+        # post-independent). regenerate:
+        # python3 tools/make-embed-snapshot.py
+        self.assertEqual(snapshot, render.render_index([]))
+        ident = decl["identity"]
+        for needle in (
+                f"<title>{ident['title']}</title>",
+                f'rel="canonical" href="{ident["canonical_url"]}"',
+                f'property="og:image" content="{ident["image"]}"',
+                f'name="theme-color" content="{ident["theme_color"]}"',
+                f'rel="icon" type="image/svg+xml" '
+                f'href="{ident["favicon"]}"',
+                f'rel="manifest" href="{ident["manifest"]}"'):
+            self.assertIn(needle, snapshot)
+        for asset in (decl["image_asset"], decl["favicon_asset"],
+                      decl["manifest_asset"]):
+            self.assertTrue(os.path.isfile(os.path.join(ROOT, asset)),
+                            asset)
+        with open(os.path.join(ROOT, decl["manifest_asset"])) as fh:
+            manifest = json.load(fh)
+        self.assertEqual(manifest["theme_color"],
+                         ident["theme_color"])
+        self.assertTrue(manifest["icons"])
+
 
 class CommentTests(unittest.TestCase):
     """oz dec 14, 2026: comments on both blogs, held for
