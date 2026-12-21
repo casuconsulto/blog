@@ -1,4 +1,7 @@
-# blog-api + blog-api-preview + blog — index
+# blog-api + blog — index
+
+what it is (blog-api): blog api: posts, topics, draft gate, archive provenance.
+what it is (blog): oz's blog — intentional posts by oz, plus tacitus's corner: his daily autosummaries, in his voice.
 
 agents: read this first. generated 2026-12-20 from deploy-budget registry + directory listing (casu doctor debt batch); edit freely, facts over prose.
 
