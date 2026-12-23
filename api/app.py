@@ -891,10 +891,29 @@ class Handler(BaseHTTPRequestHandler):
 
     def _send(self, code, body, content_type, cache=True):
         data = body.encode() if isinstance(body, str) else body
+        # conditional requests: pollers (casu-gitlog blog feed, every
+        # 120s) send If-None-Match and get a bodyless 304 while the
+        # payload is unchanged, instead of the full posts.json.
+        etag = None
+        if cache and code == 200 and self.command in ("GET", "HEAD"):
+            etag = '"' + hashlib.sha256(data).hexdigest() + '"'
+            inm = self.headers.get("If-None-Match", "")
+            tags = [t.strip().removeprefix("W/") for t in inm.split(",")]
+            if etag in tags or "*" in tags:
+                self.send_response(304)
+                self.send_header("ETag", etag)
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.send_header("Cache-Control",
+                                 "public, max-age=60, s-maxage=300, "
+                                 "stale-while-revalidate=600")
+                self.end_headers()
+                return
         self.send_response(code)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Access-Control-Allow-Origin", "*")
+        if etag:
+            self.send_header("ETag", etag)
         if cache and self.command == "GET":
             self.send_header("Cache-Control",
                              "public, max-age=60, s-maxage=300, "

@@ -818,6 +818,34 @@ class CommentTests(unittest.TestCase):
             server.shutdown()
             os.environ.pop("BLOG_WRITE_TOKEN", None)
 
+    def test_posts_json_etag_conditional_request(self):
+        import threading
+        import urllib.error
+        import urllib.request
+        from http.server import ThreadingHTTPServer
+        os.environ["BLOG_DB"] = self.db
+        server = ThreadingHTTPServer(("127.0.0.1", 0), api.Handler)
+        thread = threading.Thread(target=server.serve_forever,
+                                  daemon=True)
+        thread.start()
+        url = (f"http://127.0.0.1:{server.server_address[1]}"
+               "/blog/posts.json")
+        try:
+            with urllib.request.urlopen(url, timeout=5) as resp:
+                etag = resp.headers["ETag"]
+                self.assertTrue(etag.startswith('"'))
+                self.assertTrue(resp.read())
+            req = urllib.request.Request(
+                url, headers={"If-None-Match": etag})
+            try:
+                urllib.request.urlopen(req, timeout=5)
+                self.fail("expected 304")
+            except urllib.error.HTTPError as exc:
+                self.assertEqual(exc.code, 304)
+                self.assertEqual(exc.read(), b"")
+        finally:
+            server.shutdown()
+
     def test_render_comment_state_banner(self):
         page_html = render.render_post(self.DAILY, comments=[],
                                        comment_state="held")
