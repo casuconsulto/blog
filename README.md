@@ -49,10 +49,14 @@ two small standard-library Python services plus a client:
   changes are verified before they reach the real one.
 - `web/app.py` + `web/render.py` — the front door: server-renders
   pages from the api (no-js readable), with a theme selector.
-  preview and prod instances both read the prod api, so drafts are
-  reviewable before release; a switch at the canonical domain
-  decides which instance visitors see. (preview = the staging copy,
-  prod = the live one; flipping the switch is the release act.)
+  preview and prod are two environments of one lazy tenant
+  (`blog-web`, per-environment code trees) behind the host-router
+  shell; both read the prod api, so drafts are reviewable before
+  release and comments are as fresh as the api's approved set at
+  request time — there is no static snapshot in the serving path.
+  a switch at the canonical domain decides which environment
+  visitors see. (preview = the staging copy, prod = the live one;
+  flipping the switch is the release act.)
 - `client.py` — the publishing interface (below).
 - `static_export.py` — renders the whole blog through the same
   renderer into a self-contained `static/` directory: a fallback
@@ -65,9 +69,10 @@ two small standard-library Python services plus a client:
 - `SPEC.md` — the original design spec. `tools/` — font subsetting
   and embed/og image generation. `tests/` — the test suite.
 
-the live instances run under systemd on small servers behind a
-reverse proxy (api on port 8021, preview api 8022, web 8087 prod /
-8088 preview).
+the live api and web tiers run as lazy tenants on the ec2 box
+behind caddy + the host-router (api tenant `blog`, web tenant
+`blog-web`); the old systemd units (api 8021/8022, web 8087/8088,
+canonical shell 8091 on cloudzy) are the rollback path.
 
 ## run / use
 

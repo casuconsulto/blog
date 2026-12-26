@@ -2,17 +2,25 @@
 """blog web — server-rendered front door for blog.casuconsulto.click.
 
 middleware pattern (oz dec 13, 2026; contract in deploy-budget
-docs/toggle.md), aohell shape: this service runs twice on cloudzy —
-prod origin (blog-prod.preview.casuconsulto.click) and preview
-origin (blog.preview.casuconsulto.click) — and the vercel canonical
-middleware asks the ssr/budget switch which one serves, per request.
-switch is born on preview; flipping to prod is oz's release act.
+docs/toggle.md), aohell shape: prod origin
+(blog-prod.preview.casuconsulto.click) and preview origin
+(blog.preview.casuconsulto.click) are two environments of one
+lazy tenant on ec2 (wave 3b blog shell flip, dec 25 2026; the
+cloudzy blog-web units are the rollback), and the host-router
+shell asks the budget switch which environment serves the
+canonical host, per request. switch is born on preview;
+flipping to prod is oz's release act.
 
-data comes from the blog api (api.casuconsulto.click/blog; preview
-instance reads blog-preview) fetched server-side per request, so
-pages are full html on arrival, no-js readable, endpoint twins
-linked from the page source. drafts render only via their
-unguessable key link, with a draft banner + noindex.
+data comes from the blog api (api.casuconsulto.click/blog; both
+environments read the prod api — preview is a code preview, not
+a data fork) fetched server-side per request, so pages are full
+html on arrival, no-js readable, endpoint twins linked from the
+page source, comments as fresh as the api's approved set at
+request time (no static snapshot), and drafts render only via
+their unguessable key link, with a draft banner + noindex. env
+and api base are read at request time, never import time: the
+lazy tenant host partitions environments by instance environ,
+and a top-level read would see the host process env instead.
 
 the (under development) pill: fixed bottom-right, always visible,
 out of flow (oz dec 13). shown when this instance is preview, or
@@ -33,6 +41,7 @@ without it).
 import json
 import os
 import re
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -40,9 +49,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import render
 
-API_BASE = os.environ.get("BLOG_API_BASE",
+def api_base():
+    return os.environ.get("BLOG_API_BASE",
                           "https://api.casuconsulto.click/blog")
-ENV = os.environ.get("BLOG_WEB_ENV", "preview")
+
+
+def web_env():
+    return os.environ.get("BLOG_WEB_ENV", "preview")
 ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                       "assets")
 CONTENT_TYPES = {".css": "text/css", ".js": "text/javascript",
@@ -69,14 +82,36 @@ def previewing(env, headers):
     return headers.get("x-canonical-preview") == "1"
 
 
+def api_fetch(path, accept="application/json"):
+    """one retry on transient api failure: web and api are
+    sibling lazy tenants, and hot-cap admission can 503 the api
+    tenant while this request holds the web tenant resident
+    (wave 3b flip, dec 25 2026: canonical 502s under concurrent
+    tenant flips). still a per-request read — retry is freshness
+    with a second chance, not a cache."""
+    last = None
+    for attempt in range(3):
+        if attempt:
+            time.sleep(0.4 * attempt)
+        req = urllib.request.Request(api_base() + path,
+                                     headers={"Accept": accept})
+        token = os.environ.get("BLOG_WRITE_TOKEN", "")
+        if token:
+            req.add_header("Authorization", f"Bearer {token}")
+        try:
+            with urllib.request.urlopen(req, timeout=8) as resp:
+                return resp.read()
+        except urllib.error.HTTPError as exc:
+            if exc.code not in (502, 503, 504):
+                raise
+            last = exc
+        except (urllib.error.URLError, TimeoutError) as exc:
+            last = exc
+    raise last
+
+
 def api_get(path):
-    req = urllib.request.Request(API_BASE + path,
-                                 headers={"Accept": "application/json"})
-    token = os.environ.get("BLOG_WRITE_TOKEN", "")
-    if token:
-        req.add_header("Authorization", f"Bearer {token}")
-    with urllib.request.urlopen(req, timeout=8) as resp:
-        return json.loads(resp.read())
+    return json.loads(api_fetch(path))
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -88,7 +123,7 @@ class Handler(BaseHTTPRequestHandler):
         sys.stderr.write("%s %s\n" % (self.command, self.path))
 
     def _previewing(self):
-        return previewing(ENV, self.headers)
+        return previewing(web_env(), self.headers)
 
     def _send(self, code, body, content_type="text/html; charset=utf-8",
               cache=False):
@@ -105,7 +140,7 @@ class Handler(BaseHTTPRequestHandler):
                          cache if isinstance(cache, str)
                          else "public, max-age=60, must-revalidate"
                          if cache else "no-store")
-        if ENV == "preview" and \
+        if web_env() == "preview" and \
                 self.headers.get("x-canonical-preview") != "1":
             self.send_header("X-Robots-Tag", "noindex")
         self.end_headers()
@@ -130,7 +165,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._page(200, render.render_index(posts))
             if path == "/health":
                 return self._send(200, json.dumps(
-                    {"ok": True, "service": "blog-web", "env": ENV}),
+                    {"ok": True, "service": "blog-web", "env": web_env()}),
                     "application/json")
             if path == "/.deploy-token":
                 token_file = os.environ.get("BLOG_TOKEN_FILE") or \
@@ -151,23 +186,20 @@ class Handler(BaseHTTPRequestHandler):
                 return self._page(200, render.render_oz(posts))
             if path in ("/feed.xml", "/atom.xml", "/feed-all.xml",
                         "/atom-all.xml"):
-                req = urllib.request.Request(API_BASE + path)
-                with urllib.request.urlopen(req, timeout=8) as resp:
-                    return self._send(
-                        200, resp.read(),
-                        "application/rss+xml; charset=utf-8"
-                        if path.endswith("feed.xml")
-                        or path.endswith("feed-all.xml")
-                        else "application/atom+xml; charset=utf-8")
+                return self._send(
+                    200, api_fetch(path, accept="*/*"),
+                    "application/rss+xml; charset=utf-8"
+                    if path.endswith("feed.xml")
+                    or path.endswith("feed-all.xml")
+                    else "application/atom+xml; charset=utf-8")
             m = re.fullmatch(
                 r"/publications/([a-z0-9-]+)/feed\.xml", path)
             if m:
-                req = urllib.request.Request(
-                    API_BASE + f"/publications/{m.group(1)}/feed.xml")
-                with urllib.request.urlopen(req, timeout=8) as resp:
-                    return self._send(
-                        200, resp.read(),
-                        "application/rss+xml; charset=utf-8")
+                return self._send(
+                    200, api_fetch(
+                        f"/publications/{m.group(1)}/feed.xml",
+                        accept="*/*"),
+                    "application/rss+xml; charset=utf-8")
             m = re.fullmatch(r"/publications/([a-z0-9-]+)/?", path)
             if m:
                 info = api_get(

@@ -966,5 +966,109 @@ class PublicationTests(unittest.TestCase):
         self.assertEqual(parts_feed.count("<item>"), 2)
 
 
+class WebSsrTests(unittest.TestCase):
+    """wave 3b blog shell parity: the ec2 lazy tenant serves this
+    same ssr handler, so draft-key links and comment freshness
+    are properties of the handler, proven against a real api:
+    draft renders only with its key (banner + noindex, no
+    comment form), a comment approved between two fetches
+    appears on the second (per-request api read, no snapshot),
+    and env/api-base are request-time reads (lazy tenant
+    instance environ partition)."""
+
+    def test_draft_key_fresh_comments_and_request_time_env(self):
+        import threading
+        import urllib.error
+        import urllib.request
+        from http.server import ThreadingHTTPServer
+        fd, db = tempfile.mkstemp(suffix=".db")
+        os.close(fd)
+        conn = api.connect(db)
+        draft = api.insert_post(conn, api.normalize_post({
+            "title": "secret draft", "body": "not yet",
+            "date": "2026-12-25"}))
+        post = api.insert_post(conn, api.normalize_post({
+            "title": "open post", "body": "hello",
+            "date": "2026-12-25", "status": "published"}))
+        conn.close()
+        saved = {k: os.environ.get(k) for k in
+                 ("BLOG_DB", "BLOG_API_BASE", "BLOG_WEB_ENV",
+                  "BLOG_WRITE_TOKEN")}
+        os.environ["BLOG_DB"] = db
+        os.environ.pop("BLOG_WRITE_TOKEN", None)
+        api_server = ThreadingHTTPServer(("127.0.0.1", 0),
+                                         api.Handler)
+        web_server = ThreadingHTTPServer(("127.0.0.1", 0),
+                                         web.Handler)
+        for srv in (api_server, web_server):
+            threading.Thread(target=srv.serve_forever,
+                             daemon=True).start()
+        os.environ["BLOG_API_BASE"] = (
+            f"http://127.0.0.1:{api_server.server_address[1]}/blog")
+        base = f"http://127.0.0.1:{web_server.server_address[1]}"
+
+        def get(path, headers=None):
+            req = urllib.request.Request(base + path,
+                                         headers=headers or {})
+            try:
+                with urllib.request.urlopen(req, timeout=5) as r:
+                    return r.status, dict(r.headers), \
+                        r.read().decode()
+            except urllib.error.HTTPError as exc:
+                return exc.code, dict(exc.headers), \
+                    exc.read().decode()
+
+        try:
+            os.environ["BLOG_WEB_ENV"] = "prod"
+            # draft-key link: banner + noindex + og, no comments
+            key = draft["draft_key"]
+            status, _, body = get(
+                f"/drafts/{draft['slug']}/?key={key}")
+            self.assertEqual(status, 200)
+            self.assertIn("draft-banner", body)
+            self.assertIn('content="noindex"', body)
+            self.assertIn('property="og:title"', body)
+            self.assertNotIn('id="comments"', body)
+            # wrong/absent key: the gate holds
+            self.assertEqual(get(
+                f"/drafts/{draft['slug']}/?key=wrong")[0], 404)
+            self.assertEqual(get(
+                f"/drafts/{draft['slug']}/")[0], 404)
+            # comment freshness: approve between fetches
+            _, _, before = get(f"/posts/{post['slug']}/")
+            self.assertIn("no comments yet", before)
+            conn = api.connect(db)
+            comment = api.create_comment(
+                conn, post["slug"],
+                {"name": "reader", "body": "fresh one"})
+            api.moderate_comment(conn, comment["id"], "approved")
+            conn.close()
+            _, hdrs, after = get(f"/posts/{post['slug']}/")
+            self.assertIn("fresh one", after)
+            self.assertEqual(hdrs.get("Cache-Control"), "no-store")
+            # env is a request-time read: same handler, preview
+            # instance semantics (pill + noindex) without reimport
+            os.environ["BLOG_WEB_ENV"] = "preview"
+            status, hdrs, body = get("/health")
+            self.assertIn('"env": "preview"', body)
+            _, hdrs, body = get("/")
+            self.assertIn("(under development)", body)
+            self.assertEqual(hdrs.get("X-Robots-Tag"), "noindex")
+            # canonical-preview traffic: pill, no robots header
+            _, hdrs, body = get(
+                "/", {"x-canonical-preview": "1"})
+            self.assertIn("(under development)", body)
+            self.assertNotIn("X-Robots-Tag", hdrs)
+        finally:
+            api_server.shutdown()
+            web_server.shutdown()
+            for k, v in saved.items():
+                if v is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = v
+            os.unlink(db)
+
+
 if __name__ == "__main__":
     unittest.main()
